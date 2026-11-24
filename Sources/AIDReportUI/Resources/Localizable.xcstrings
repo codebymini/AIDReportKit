@@ -292,6 +292,9 @@
     "Warnings" : {
       "comment" : "Count of validation warnings"
     },
+    "Zone %@" : {
+      "comment" : "Beside the GRI score on the overview page: its zone letter A–E"
+    },
     "Zone %@ (%@)" : {
       "comment" : "GRI grid legend entry; arguments are the zone letter and its score range",
       "localizations" : {

@@ -334,9 +334,21 @@ struct OverviewPage: View {
             // The risk grid and the insulin numbers share a row, so the page still fits one sheet.
             HStack(alignment: .top, spacing: 28) {
                 if let gri = report.summary.glucose?.gri {
-                    group(String(localized: "Glycemia Risk Index", bundle: .module, comment: "Overview page heading above the GRI grid")) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        // The score stands at the end of the heading row, above the zone legend.
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(String(localized: "Glycemia Risk Index", bundle: .module, comment: "Overview page heading above the GRI grid"))
+                                .font(Self.headingFont)
+                            Spacer(minLength: 8)
+                            Text(verbatim: f.number(gri.score)).font(Self.valueFont).monospacedDigit()
+                            Text(String(localized: "Zone \(gri.zone.rawValue)", bundle: .module,
+                                        comment: "Beside the GRI score on the overview page: its zone letter A–E"))
+                                .font(Self.labelFont)
+                                .foregroundStyle(Color.gray)
+                        }
                         GRIRiskGrid(gri: gri, formatter: f).frame(width: 300, height: 180)
                     }
+                    .frame(width: 300)
                 }
                 group(String(localized: "Insulin", bundle: .module, comment: "Overview page heading above the insulin numbers")) {
                     VStack(alignment: .leading, spacing: 12) {
