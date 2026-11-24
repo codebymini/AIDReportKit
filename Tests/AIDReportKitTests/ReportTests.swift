@@ -24,7 +24,7 @@ final class ReportTests: XCTestCase {
         XCTAssertEqual(report.summary.carbs.entryCount, 42)
         XCTAssertGreaterThan(report.summary.insulin.averageDailyDose, 10)
         XCTAssertFalse(report.validation.hasErrors)
-        XCTAssertEqual(report.title, "Glucose Report") // the preset is named "Clinic visit"; that name is not printed
+        XCTAssertEqual(report.title, "AID Therapy Report") // the preset is named "Clinic visit"; that name is not printed
     }
 
     func testByDaySectionsAreDroppedForSingleDayReports() {
@@ -46,13 +46,13 @@ final class ReportTests: XCTestCase {
     }
 
     func testMarkdownHasSectionsInDefinitionOrder() async throws {
-        let sections: [ReportSection] = [.carbsTotals, .overview, .glycemiaRiskIndex]
+        let sections: [ReportSection] = [.carbsTotals, .overview, .glucoseDailyOverlay]
         let report = try await makeReport(ReportDefinition(name: "", range: .twoWeeks, sections: sections))
         let markdown = MarkdownReportRenderer().render(report)
         let positions = sections.map { try? XCTUnwrap(markdown.range(of: "## \($0.title)")).lowerBound }
         XCTAssertEqual(positions.compactMap { $0 }.count, 3)
         XCTAssertEqual(positions.compactMap { $0 }, positions.compactMap { $0 }.sorted())
-        XCTAssertTrue(markdown.hasPrefix("# Glucose Report\n"))
+        XCTAssertTrue(markdown.hasPrefix("# AID Therapy Report\n"))
         XCTAssertTrue(markdown.contains("**CGM:** Dexcom G7"))
     }
 
@@ -98,7 +98,7 @@ final class PresetStoreTests: XCTestCase {
         XCTAssertEqual(try store.presets(), [])
 
         var older = ReportPreset(name: "Monthly", definition: ReportDefinition(range: .month), createdAt: t0)
-        let newer = ReportPreset(name: "Endo visit", definition: ReportDefinition(range: .threeMonths, sections: [.overview, .glycemiaRiskIndex]), createdAt: t0 + day)
+        let newer = ReportPreset(name: "Endo visit", definition: ReportDefinition(range: .threeMonths, sections: [.overview, .glucoseDailyOverlay]), createdAt: t0 + day)
         try store.upsert(older)
         try store.upsert(newer)
         XCTAssertEqual(try store.presets().map(\.name), ["Endo visit", "Monthly"])
@@ -141,6 +141,7 @@ final class ConformanceTests: XCTestCase {
     func testRangePresetsWithinAHostsHistory() {
         // Loop's stores keep 7 days: a month would average 7 days of insulin over 30.
         XCTAssertEqual(ReportRange.presets(within: 7 * day), [.day, .week])
+        XCTAssertEqual(ReportRange.presets(within: 14 * day), [.day, .week, .twoWeeks])
         XCTAssertEqual(ReportRange.presets(within: 90 * day), ReportRange.presets)
         XCTAssertEqual(ReportRange.presets(within: hour), [])
     }
@@ -183,11 +184,18 @@ final class ConformanceTests: XCTestCase {
             XCTAssertTrue(markdown.contains(expected), "Markdown is missing: \(expected)")
         }
 
-        // Basal schedule alone still makes the Insulin page's table; Settings says there is nothing else.
+        // Every schedule is on the Settings page, none on the Insulin page.
+        XCTAssertEqual(report.settingsSchedules(ReportFormatter(report: report)).map(\.kind), [.basalRate, .carbRatio, .insulinSensitivity, .target])
+        let insulinPage = try XCTUnwrap(markdown.range(of: "## Insulin")), settingsPage = try XCTUnwrap(markdown.range(of: "## Settings"))
+        XCTAssertFalse(markdown[insulinPage.upperBound ..< settingsPage.lowerBound].contains("Basal rates"))
+
+        // A basal schedule alone still makes the Settings page; without any settings it says so.
         let basalOnly = ReportBuilder(options: ReportOptions(basalSchedule: basal)).build(definition, from: dataset, now: dataset.interval.end)
-        XCTAssertEqual(basalOnly.insulinSchedules(ReportFormatter(report: basalOnly)).count, 1)
-        XCTAssertTrue(MarkdownReportRenderer().render(basalOnly).contains("The app supplied no other settings."))
-        XCTAssertNil(ReportBuilder().build(definition, from: dataset, now: dataset.interval.end).settings)
+        XCTAssertEqual(basalOnly.settingsSchedules(ReportFormatter(report: basalOnly)).count, 1)
+        XCTAssertFalse(MarkdownReportRenderer().render(basalOnly).contains("The app supplied no settings."))
+        let none = ReportBuilder().build(definition, from: dataset, now: dataset.interval.end)
+        XCTAssertNil(none.settings)
+        XCTAssertTrue(MarkdownReportRenderer().render(none).contains("The app supplied no settings."))
     }
 
     func testSettingsInMmol() throws {

@@ -55,7 +55,7 @@ let source = MergedTherapyDataSource([nightscout, health])
 let definition = ReportDefinition(
     name: "Endo visit",
     range: .threeMonths,
-    sections: [.overview, .glucoseDistribution, .glycemiaRiskIndex,
+    sections: [.overview, .glucoseDistribution, .ambulatoryGlucoseProfile, .glucoseDailyOverlay,
                .insulinTotalDailyDose, .carbsTotals, .dataQuality]
 )
 let profile = try await nightscout.profile()
@@ -74,9 +74,9 @@ The report model follows the concepts in the Trio statistics export
 ([nightscout/Trio#1746](https://github.com/nightscout/Trio/pull/1746)), made app-neutral:
 
 - **`ReportSection`**: one flat catalogue of everything a report can contain: overview (with a
-  small AGP), glucose distribution, GRI, percentiles/distribution by day, a calendar heatmap of each day's
-  average glucose, carbs, insulin (with basal rates, carb ratios and ISF), the other therapy
-  settings, bolus distribution, data quality. Case order is the PDF page order: overview, the charts in export
+  small AGP and the GRI grid), glucose distribution, the AGP at full size, every day's glucose overlaid in its own color, percentiles/distribution by day, a calendar heatmap of each day's
+  average glucose, carbs, insulin, therapy settings (basal rates, carb ratios, ISF, targets and
+  the app's other settings on one page), bolus distribution, data quality. Case order is the PDF page order: overview, the charts in export
   menu order (glucose, carbs, insulin), data quality last. Each has a category, a short
   `menuTitle` and a minimum span (by-day sections need ≥ 2 days).
 - **`ReportDefinition`**: name (for the preset; not printed) + `ReportRange` (a rolling window ending now, or custom) +
@@ -94,10 +94,10 @@ The report model follows the concepts in the Trio statistics export
   the one-day range and come back when the range is lengthened. Hosts can pass their own sheet
   background (`background:`), as Trio does with its gradient, and the ranges they can honour
   (`ranges:`): Loop's stores keep 7 days, so it passes `ReportRange.presets(within:)` and offers
-  D and W only, rather than averaging a week of data over a month.
+  D and W only (the full list is D, W, 2 W, M and 3 M), rather than averaging a week of data over a month.
 - **`PDFReportExporter`**: one page per section with shared header/footer, always light appearance.
   Hosts can pass their own SwiftUI pages wrapped in `ReportPage`. See
-  [`Docs/sample-report.pdf`](Docs/sample-report.pdf) (the six default pages, synthetic data; the by-day pages and Bolus Distribution are optional).
+  [`Docs/sample-report.pdf`](Docs/sample-report.pdf) (the eight default pages, synthetic data; the by-day pages and Bolus Distribution are optional).
 
 ## Statistics
 
@@ -119,8 +119,8 @@ All glucose values are mg/dL internally; `GlucoseUnit` converts only for display
 | Daily heatmap | One calendar cell per day, colored by where that day's mean glucose falls against the thresholds (consensus cut-offs by default): green in range (70–180), yellow high (> 180–250), red very high (> 250), dark red for a day averaging below 70. The band is decided on the average as printed (whole mg/dL, or mmol/L to one decimal), so a cell reading "180" or "10.0" is always green, and the value is printed in every cell, so the page never relies on color alone. Days under 50% CGM coverage are marked `*`; days without data are grey |
 | Insulin | Total, basal (scheduled + temp), bolus split manual / automatic (SMB) / external, average daily dose, basal share, suspended time, basal record coverage |
 | Programmed vs delivered basal | Programmed basal is what the basal schedule passed in `ReportOptions.basalSchedule` would have delivered, counted from the first to the last data point like delivered basal, so a period that starts before the data is not read as a shortfall. Delivered basal is what was actually given: scheduled and temp basal, net of suspensions. Without a schedule, programmed basal is left out. The schedule is the current one: none of the apps keep a history of profile changes |
-| Therapy settings | `TherapySettingsSnapshot` (passed as `ReportOptions.therapySettings`): carb ratios, ISF and glucose targets by time of day in mg/dL, plus groups of other settings the app formats in its own words. The basal schedule is shown with them. The Insulin page prints basal rates, carb ratios and ISF; the optional Settings page prints targets and the groups. They are the settings in force when the report is made: none of the apps keep a history of changes. Loop maps LoopKit's `TherapySettings`, Trio its stored settings files and preferences, LoopFollow the followed site's Nightscout profile |
-| Overview | The first page: time in range (with time below and above), GRI, CV / SD and eA1c, a thin time-in-range bar and a small AGP, then total daily dose, programmed basal and delivered basal per day (delivered as a share of programmed). Every renderer takes the numbers from `TherapyReport.overviewMetrics(_:)`. Page-by-page contents: [`Docs/report-pages.md`](Docs/report-pages.md) |
+| Therapy settings | `TherapySettingsSnapshot` (passed as `ReportOptions.therapySettings`): carb ratios, ISF and glucose targets by time of day in mg/dL, plus groups of other settings the app formats in its own words. The basal schedule is shown with them. The Settings page prints all of them: basal rates, carb ratios, ISF and targets as bars across the day, then the groups. They are the settings in force when the report is made: none of the apps keep a history of changes. Loop maps LoopKit's `TherapySettings`, Trio its stored settings files and preferences, LoopFollow the followed site's Nightscout profile |
+| Overview | The first page: time in range (with time below and above), GRI, CV / SD and eA1c, a thin time-in-range bar, a small AGP and the GRI grid, then total daily dose, programmed basal and delivered basal per day (basal as a share of total daily dose, and delivered as a share of programmed). Every renderer takes the numbers from `TherapyReport.overviewMetrics(_:)`. Page-by-page contents: [`Docs/report-pages.md`](Docs/report-pages.md) |
 | Reported figures | Reports show insulin and carbs as per-day averages (dose, basal, bolus, automatic bolus, boluses, carb grams, carb entries, suspended time), never period totals, so a week and three months read the same way. The totals stay available on `InsulinStatistics` / `CarbStatistics` and in the JSON export |
 | Carbs | Total, entries, average per entry and per day, fat/protein; Trio FPU carb equivalents reported separately and excluded from totals. Only entries with carbs count as carb entries: a fat/protein-only meal (0 g) adds its fat and protein but not to the entry count |
 | Nightscout | Read the way LoopFollow reads it: token as a query item, responses never from cache, the profile in force now (`profiles.json` filtered on `startDate`, falling back to the newest record). Pump suspensions are taken from Loop's "Suspend Pump" / "Resume Pump" treatments and from Trio's "PumpSuspend" / "PumpResume" notes; one whose resume never reached the site ends at the next temp basal |

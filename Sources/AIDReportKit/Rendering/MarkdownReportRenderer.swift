@@ -43,7 +43,8 @@ public struct MarkdownReportRenderer: Sendable {
         case .glucoseDistributionByDay: return distributionByDay(report, f)
         case .glucosePercentileByDay: return percentilesByDay(report, f)
         case .glucoseHeatmapByDay: return heatmapByDay(report, f)
-        case .glycemiaRiskIndex: return gri(report, f)
+        case .ambulatoryGlucoseProfile: return agp(report, f)
+        case .glucoseDailyOverlay: return dailyOverlay(report, f)
         case .insulinTotalDailyDose: return totalDailyDose(report, f)
         case .therapySettings: return therapySettings(report, f)
         case .insulinBolusDistribution: return bolusDistribution(report, f)
@@ -175,29 +176,23 @@ public struct MarkdownReportRenderer: Sendable {
         return lines
     }
 
-    private func gri(_ report: TherapyReport, _ f: ReportFormatter) -> [String] {
-        guard let gri = report.summary.glucose?.gri else { return [noSensorGlucose] }
-        var lines = [
-            String(localized: "**GRI \(f.number(gri.score)) / 100 — zone \(gri.zone.rawValue)**", bundle: .module,
-                   comment: "Markdown GRI headline; arguments are the score and zone letter"),
-            "",
-        ]
-        lines += table([String(localized: "Component", bundle: .module, comment: "Table column header: GRI component"),
-                         String(localized: "Value", bundle: .module, comment: "Table column header")], [
-            [String(localized: "Very low (<54 mg/dL)", bundle: .module, comment: "GRI band with its fixed threshold"), String(format: "%.1f%%", gri.veryLowPercent)],
-            [String(localized: "Low (54–<70 mg/dL)", bundle: .module, comment: "GRI band with its fixed thresholds"), String(format: "%.1f%%", gri.lowPercent)],
-            [String(localized: "High (>180–250 mg/dL)", bundle: .module, comment: "GRI band with its fixed thresholds"), String(format: "%.1f%%", gri.highPercent)],
-            [String(localized: "Very high (>250 mg/dL)", bundle: .module, comment: "GRI band with its fixed threshold"), String(format: "%.1f%%", gri.veryHighPercent)],
-            [String(localized: "Hypoglycemia component", bundle: .module, comment: "GRI component label"), f.number(gri.hypoComponent)],
-            [String(localized: "Hyperglycemia component", bundle: .module, comment: "GRI component label"), f.number(gri.hyperComponent)],
-        ])
-        lines += [
-            "",
-            String(localized: "3.0 × \(f.number(gri.hypoComponent)) + 1.6 × \(f.number(gri.hyperComponent)) = \(f.number(gri.uncappedScore)) (capped at 100).",
-                   bundle: .module, comment: "GRI formula with the computed components"),
-            String(localized: "GRI uses fixed thresholds regardless of target range or display unit.", bundle: .module, comment: "GRI explanation"),
-        ]
-        return lines
+    /// The profile as a table: one row per time-of-day bucket that has readings.
+    private func agp(_ report: TherapyReport, _ f: ReportFormatter) -> [String] {
+        let rows = report.agp.buckets.compactMap { bucket -> [String]? in
+            guard let p = bucket.percentiles else { return nil }
+            return [f.timeOfDay(minute: bucket.startMinute), f.glucose(p.p5), f.glucose(p.p25), f.glucose(p.p50), f.glucose(p.p75), f.glucose(p.p95)]
+        }
+        guard !rows.isEmpty else { return [noSensorGlucose] }
+        return table([String(localized: "From (\(report.displayUnit.rawValue))", bundle: .module,
+                             comment: "Table column header: the time of day a row starts at; the argument is the glucose unit of the other columns"),
+                      "5%", "25%", medianLabel, "75%", "95%"], rows)
+    }
+
+    /// The overlay is a chart; text carries what it rests on.
+    private func dailyOverlay(_ report: TherapyReport, _ f: ReportFormatter) -> [String] {
+        guard !report.dailyTraces.isEmpty else { return [noSensorGlucose] }
+        return [String(localized: "\(report.dailyTraces.count) days of sensor glucose drawn over each other by time of day. The chart is in the PDF report.", bundle: .module,
+                       comment: "Text export of the daily overlay page, which is a chart; the argument is the number of days")]
     }
 
     private func totalDailyDose(_ report: TherapyReport, _ f: ReportFormatter) -> [String] {
@@ -217,21 +212,11 @@ public struct MarkdownReportRenderer: Sendable {
             [f.day($0.day), f.insulin($0.insulin.totalUnits), f.insulin($0.insulin.basalUnits),
              f.insulin($0.insulin.bolusUnits), f.insulin($0.insulin.automaticBolusUnits)]
         })
-        let schedules = report.insulinSchedules(f)
-        for schedule in schedules {
-            lines += [""] + scheduleTable(schedule)
-        }
-        if !schedules.isEmpty {
-            lines += ["", "_\(TherapyReport.settingsNote)_"]
-        }
         return lines
     }
 
     private func therapySettings(_ report: TherapyReport, _ f: ReportFormatter) -> [String] {
-        var blocks: [[String]] = []
-        if let targets = report.targetSchedule(f) {
-            blocks.append(scheduleTable(targets))
-        }
+        var blocks = report.settingsSchedules(f).map(scheduleTable)
         for group in report.settings?.groups ?? [] {
             blocks.append(["**\(group.title)**", ""] + table(
                 [String(localized: "Setting", bundle: .module, comment: "Table column header: the name of a therapy setting"),
@@ -240,7 +225,7 @@ public struct MarkdownReportRenderer: Sendable {
             ))
         }
         guard !blocks.isEmpty else {
-            return [String(localized: "The app supplied no other settings.", bundle: .module, comment: "Settings section when there is nothing to show")]
+            return [String(localized: "The app supplied no settings.", bundle: .module, comment: "Settings section when there is nothing to show")]
         }
         return blocks.joined(separator: [""]).map { $0 } + ["", "_\(TherapyReport.settingsNote)_"]
     }
@@ -285,6 +270,10 @@ public struct MarkdownReportRenderer: Sendable {
             String(localized: "Average \(f.grams(s.averageDailyGrams)) per day in \(f.number(s.averageDailyEntryCount)) entries per day (average \(f.grams(s.averagePerEntry)) per entry, largest \(f.grams(s.largestEntry))).",
                    bundle: .module, comment: "Carbohydrate summary; arguments are grams per day, entries per day, grams per entry and the largest entry"),
         ]
+        if s.totalFatGrams > 0 || s.totalProteinGrams > 0 {
+            lines.append(String(localized: "Fat \(f.grams(s.averageDailyFatGrams)) and protein \(f.grams(s.averageDailyProteinGrams)) per day, from the entries that logged them.", bundle: .module,
+                                comment: "Fat and protein summary; arguments are grams per day"))
+        }
         if s.fatProteinEquivalentGrams > 0 {
             lines.append(String(localized: "Fat/protein carb equivalents: \(f.grams(s.averageDailyFatProteinEquivalentGrams)) per day (not included in the averages above).", bundle: .module,
                                 comment: "Note about Trio fat/protein units; the argument is grams per day"))
@@ -292,7 +281,7 @@ public struct MarkdownReportRenderer: Sendable {
         lines.append("")
         lines += table([
             dayHeader,
-            String(localized: "Carbs", bundle: .module, comment: "Carbohydrates, short: report category heading and table column header"),
+            String(localized: "Carbs", bundle: .module, comment: "Carbohydrates, short: table column header and chart series"),
             String(localized: "Entries", bundle: .module, comment: "Table column header: number of carb entries"),
             String(localized: "Fat", bundle: .module, comment: "Table column header: grams of fat"),
             String(localized: "Protein", bundle: .module, comment: "Table column header: grams of protein"),

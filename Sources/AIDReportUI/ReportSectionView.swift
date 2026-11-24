@@ -40,7 +40,8 @@ public struct ReportSectionView: View {
         case .glucoseDistributionByDay: DistributionByDayPage(report: report)
         case .glucosePercentileByDay: PercentilesByDayPage(report: report)
         case .glucoseHeatmapByDay: GlucoseHeatmapPage(report: report)
-        case .glycemiaRiskIndex: GRIPage(report: report)
+        case .ambulatoryGlucoseProfile: AGPPage(report: report)
+        case .glucoseDailyOverlay: DailyOverlayPage(report: report)
         case .insulinTotalDailyDose: TotalDailyDosePage(report: report)
         case .therapySettings: TherapySettingsPage(report: report)
         case .insulinBolusDistribution: BolusDistributionPage(report: report)
@@ -74,6 +75,8 @@ enum ReportColors {
     static let automatic = Color(red: 0.45, green: 0.72, blue: 0.95)
     static let external = Color(red: 0.60, green: 0.60, blue: 0.60)
     static let carbs = Color(red: 0.95, green: 0.60, blue: 0.15)
+    static let fat = Color(red: 0.62, green: 0.47, blue: 0.36)
+    static let protein = Color(red: 0.24, green: 0.60, blue: 0.62)
     static let agpOuter = Color(red: 0.25, green: 0.47, blue: 0.85).opacity(0.18)
     static let agpInner = Color(red: 0.25, green: 0.47, blue: 0.85).opacity(0.40)
     static let agpMedian = Color(red: 0.10, green: 0.25, blue: 0.60)
@@ -104,6 +107,9 @@ enum Labels {
     static var manual: String { String(localized: "Manual", bundle: .module, comment: "Bolus type / chart series: given by the user") }
     static var automatic: String { String(localized: "Automatic", bundle: .module, comment: "Bolus type / chart series: SMB / automatic bolus") }
     static var external: String { String(localized: "External", bundle: .module, comment: "Bolus type / chart series: not delivered by the pump") }
+    static var carbs: String { String(localized: "Carbs", bundle: .module, comment: "Chart series: carbohydrates, short") }
+    static var fat: String { String(localized: "Fat", bundle: .module, comment: "Chart series: grams of fat") }
+    static var protein: String { String(localized: "Protein", bundle: .module, comment: "Chart series: grams of protein") }
     static var veryLow: String { String(localized: "Very low", bundle: .module, comment: "Glucose band, short") }
     static var low: String { String(localized: "Low", bundle: .module, comment: "Glucose band, short") }
     static var inRange: String { String(localized: "In range", bundle: .module, comment: "Glucose band, short") }
@@ -121,6 +127,8 @@ enum Labels {
 @available(iOS 16.0, macOS 13.0, *)
 struct MetricGrid: View {
     let metrics: [(String, String)]
+    /// A small line under a value, by the metric's index.
+    var details: [Int: String] = [:]
     var columns = 3
     /// Smaller values and wrapping labels, for a grid that shares the page width with a chart.
     var compact = false
@@ -136,6 +144,13 @@ struct MetricGrid: View {
                                 .foregroundStyle(Color.gray)
                                 .fixedSize(horizontal: false, vertical: true)
                             value(metrics[index].1)
+                            if let detail = details[index] {
+                                Text(detail)
+                                    .font(.caption2)
+                                    .monospacedDigit()
+                                    .foregroundStyle(Color.gray)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -308,7 +323,7 @@ struct OverviewPage: View {
                                         bundle: .module, comment: "Caption of the small AGP chart on the overview page; the argument is the glucose unit"))
                                 .font(Self.labelFont)
                                 .foregroundStyle(Color.gray)
-                            AGPChart(report: report, axisFont: Self.labelFont).frame(height: 220)
+                            AGPChart(report: report, axisFont: Self.labelFont).frame(height: 190)
                         }
                         .padding(.top, 4)
                     }
@@ -316,8 +331,19 @@ struct OverviewPage: View {
                     NoDataView()
                 }
             }
-            group(String(localized: "Insulin", bundle: .module, comment: "Overview page heading above the insulin numbers")) {
-                tiles(metrics.insulin)
+            // The risk grid and the insulin numbers share a row, so the page still fits one sheet.
+            HStack(alignment: .top, spacing: 28) {
+                if let gri = report.summary.glucose?.gri {
+                    group(String(localized: "Glycemia Risk Index", bundle: .module, comment: "Overview page heading above the GRI grid")) {
+                        GRIRiskGrid(gri: gri, formatter: f).frame(width: 300, height: 180)
+                    }
+                }
+                group(String(localized: "Insulin", bundle: .module, comment: "Overview page heading above the insulin numbers")) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(metrics.insulin.indices, id: \.self) { tile(metrics.insulin[$0]) }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -527,8 +553,10 @@ struct AGPChart: View {
     let report: TherapyReport
     /// Axis labels; Charts does not take them from the surrounding font.
     let axisFont: Font
+    /// Names the bands under the chart. Off on the overview, whose caption names them.
+    var showsLegend = false
 
-    private struct Point: Identifiable {
+    struct Point: Identifiable {
         let minute: Int
         let p: Percentiles
         var id: Int { minute }
@@ -541,7 +569,7 @@ struct AGPChart: View {
     /// Each bucket at its middle (00:30, 01:30 … 23:30 for hours), plus midnight at both edges so
     /// the profile spans the whole day. The day wraps around, so midnight lies halfway between the
     /// last bucket and the first.
-    private static func points(_ agp: AGPProfile) -> [Point] {
+    static func points(_ agp: AGPProfile) -> [Point] {
         let half = agp.bucketMinutes / 2
         let points = agp.buckets.compactMap { b in b.percentiles.map { Point(minute: b.startMinute + half, p: $0) } }
         guard let first = agp.buckets.first?.percentiles ?? agp.buckets.last?.percentiles,
@@ -608,7 +636,110 @@ struct AGPChart: View {
                 AxisValueLabel().font(axisFont)
             }
         }
-        .chartLegend(.hidden)
+        .chartLegend(showsLegend ? .visible : .hidden)
+    }
+}
+
+/// The ambulatory glucose profile on a page of its own: the overview's chart at full size, with a
+/// legend for the bands.
+@available(iOS 16.0, macOS 13.0, *)
+struct AGPPage: View {
+    let report: TherapyReport
+
+    var body: some View {
+        if AGPChart.hasData(report) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(String(localized: "Glucose by time of day (\(report.displayUnit.rawValue)), all days overlaid. The line is the median: half of the readings at that time of day are above it, half below. The dark band holds the middle half of the readings (25–75%), the light band nine in ten (5–95%). The horizontal lines are the low and high thresholds.",
+                            bundle: .module, comment: "Caption of the AGP page; the argument is the glucose unit"))
+                    .font(.caption)
+                    .foregroundStyle(Color.gray)
+                    .fixedSize(horizontal: false, vertical: true)
+                AGPChart(report: report, axisFont: .caption2, showsLegend: true).chartFrame(460)
+            }
+        } else {
+            NoDataView()
+        }
+    }
+}
+
+/// Every day's sensor glucose over the others by time of day (the "spaghetti" chart), one color
+/// per day, with the target range shaded. Where the AGP shows how glucose usually runs, this shows
+/// the single days behind it: the one bad night, the meal that always spikes.
+@available(iOS 16.0, macOS 13.0, *)
+struct DailyOverlayPage: View {
+    let report: TherapyReport
+
+    private struct Segment: Identifiable {
+        let id: Int
+        /// The day's date as printed in the legend.
+        let day: String
+        let points: [DailyGlucoseTrace.Point]
+    }
+
+    /// More days than this and the legend would crowd out the chart; the colors still tell days apart.
+    private static let maximumLegendDays = 31
+
+    /// A color for each day. Steps of the golden ratio around the color wheel keep neighbouring
+    /// days far apart, however many days there are.
+    static func color(day index: Int) -> Color {
+        let hue = (Double(index) * 0.618_033_988_75).truncatingRemainder(dividingBy: 1)
+        return Color(hue: hue, saturation: 0.78, brightness: index % 2 == 0 ? 0.80 : 0.62)
+    }
+
+    var body: some View {
+        let f = ReportFormatter(report: report)
+        let unit = report.displayUnit
+        let traces = report.dailyTraces
+        let days = traces.map { f.shortDay($0.day) }
+        var nextID = 0
+        let segments = traces.enumerated().flatMap { index, trace in
+            trace.segments.map { points -> Segment in
+                defer { nextID += 1 }
+                return Segment(id: nextID, day: days[index], points: points)
+            }
+        }
+        if segments.isEmpty {
+            NoDataView()
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(String(localized: "Each line is one day of sensor glucose (\(unit.rawValue)), midnight to midnight, each day in its own color, \(traces.count) days in all. The shaded band is the target range.",
+                            bundle: .module, comment: "Caption of the daily overlay chart; arguments are the glucose unit and the number of days"))
+                    .font(.caption)
+                    .foregroundStyle(Color.gray)
+                    .fixedSize(horizontal: false, vertical: true)
+                Chart {
+                    RectangleMark(xStart: .value(plotLabel("Start"), 0.0), xEnd: .value(plotLabel("End"), 1440.0),
+                                  yStart: .value(plotLabel("Low"), unit.fromMgdL(report.thresholds.low)),
+                                  yEnd: .value(plotLabel("High"), unit.fromMgdL(report.thresholds.high)))
+                        .foregroundStyle(ReportColors.inRange.opacity(0.10))
+                    ForEach(segments) { segment in
+                        ForEach(segment.points, id: \.minute) { point in
+                            LineMark(x: .value(plotLabel("Time"), point.minute), y: .value(plotLabel("Glucose"), unit.fromMgdL(point.mgdL)),
+                                     series: .value(plotLabel("Segment"), segment.id))
+                        }
+                        .foregroundStyle(by: .value(plotLabel("Day"), segment.day))
+                        .lineStyle(StrokeStyle(lineWidth: 1, lineJoin: .round))
+                    }
+                    RuleMark(y: .value(plotLabel("Low"), unit.fromMgdL(report.thresholds.low)))
+                        .foregroundStyle(ReportColors.low.opacity(0.7))
+                    RuleMark(y: .value(plotLabel("High"), unit.fromMgdL(report.thresholds.high)))
+                        .foregroundStyle(ReportColors.high.opacity(0.9))
+                }
+                .chartForegroundStyleScale(domain: days, range: days.indices.map(Self.color(day:)))
+                .chartXScale(domain: 0 ... 1440)
+                .chartXAxis {
+                    AxisMarks(values: Array(stride(from: 0, through: 1440, by: 180))) { value in
+                        AxisGridLine()
+                        AxisTick()
+                        AxisValueLabel {
+                            if let minute = value.as(Int.self) { Text(f.timeOfDay(minute: minute % 1440)) }
+                        }
+                    }
+                }
+                .chartLegend(days.count <= Self.maximumLegendDays ? .visible : .hidden)
+                .chartFrame(500)
+            }
+        }
     }
 }
 
@@ -833,58 +964,10 @@ struct GlucoseHeatmapPage: View {
     }
 }
 
-@available(iOS 16.0, macOS 13.0, *)
-struct GRIPage: View {
-    let report: TherapyReport
-
-    var body: some View {
-        let f = ReportFormatter(report: report)
-        if let gri = report.summary.glucose?.gri {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(String(localized: "GRI", bundle: .module, comment: "Statistic label: Glycemia Risk Index")).font(.headline)
-                    Text(f.number(gri.score)).font(.largeTitle.bold())
-                    Text(verbatim: "/ 100").foregroundStyle(Color.gray)
-                    Spacer()
-                    Text(String(localized: "Zone \(gri.zone.rawValue)", bundle: .module, comment: "GRI zone; the argument is a letter A–E")).font(.headline)
-                }
-                HStack(alignment: .top, spacing: 24) {
-                    GRIRiskGrid(gri: gri, formatter: f)
-                        .frame(width: 300, height: 300)
-                    MetricGrid(metrics: [
-                        (String(localized: "Very low (<54 mg/dL)", bundle: .module, comment: "GRI band with its fixed threshold"), String(format: "%.1f%%", gri.veryLowPercent)),
-                        (String(localized: "Low (54–<70 mg/dL)", bundle: .module, comment: "GRI band with its fixed thresholds"), String(format: "%.1f%%", gri.lowPercent)),
-                        (String(localized: "Hypoglycemia component", bundle: .module, comment: "GRI component label"), f.number(gri.hypoComponent)),
-                        (String(localized: "High (>180–250 mg/dL)", bundle: .module, comment: "GRI band with its fixed thresholds"), String(format: "%.1f%%", gri.highPercent)),
-                        (String(localized: "Very high (>250 mg/dL)", bundle: .module, comment: "GRI band with its fixed threshold"), String(format: "%.1f%%", gri.veryHighPercent)),
-                        (String(localized: "Hyperglycemia component", bundle: .module, comment: "GRI component label"), f.number(gri.hyperComponent)),
-                    ], columns: 1)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(String(localized: "Weighted hypoglycemia: 3 × \(f.number(gri.hypoComponent)) = \(f.number(gri.weightedHypoComponent))", bundle: .module,
-                                comment: "GRI formula line with computed numbers"))
-                    Text(String(localized: "Weighted hyperglycemia: 1.6 × \(f.number(gri.hyperComponent)) = \(f.number(gri.weightedHyperComponent))", bundle: .module,
-                                comment: "GRI formula line with computed numbers"))
-                    Text(String(localized: "Combined: \(f.number(gri.uncappedScore)), capped at 100.", bundle: .module,
-                                comment: "GRI formula result; the argument is the uncapped score"))
-                }
-                .font(.callout)
-                Text(String(localized: "GRI combines low and high glucose exposure into a 0–100 score; lower is less risk. It uses fixed thresholds regardless of target range or display unit. Short periods and sensor gaps make it less representative.",
-                            bundle: .module, comment: "GRI explanation on the report page"))
-                    .font(.caption)
-                    .foregroundStyle(Color.gray)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        } else {
-            NoDataView()
-        }
-    }
-}
-
 /// The GRI grid: hypoglycemia component across, hyperglycemia component up. Each zone is the area
 /// under the line 3 × hypo + 1.6 × hyper = its upper score, so the zones stack as triangles from
 /// the origin; the dot is this report. Same construction and colors as the grids in Trio and
-/// LoopFollow.
+/// LoopFollow. The zone legend stands to the right of the plot, so a small grid stays readable.
 @available(iOS 16.0, macOS 13.0, *)
 struct GRIRiskGrid: View {
     let gri: GlycemiaRiskIndex
@@ -918,7 +1001,7 @@ struct GRIRiskGrid: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let plot = CGRect(x: 40, y: 6, width: geometry.size.width - 48, height: geometry.size.height - 42)
+            let plot = CGRect(x: 40, y: 6, width: geometry.size.width - 48 - Self.legendSize.width - 10, height: geometry.size.height - 42)
             ZStack(alignment: .topLeading) {
                 zoneBands(in: plot.size)
                     .frame(width: plot.width, height: plot.height)
@@ -941,7 +1024,7 @@ struct GRIRiskGrid: View {
                     .position(x: 8, y: plot.midY)
 
                 legend
-                    .position(x: plot.maxX - Self.legendSize.width / 2 - 8, y: plot.minY + Self.legendSize.height / 2 + 8)
+                    .position(x: plot.maxX + 10 + Self.legendSize.width / 2, y: plot.minY + Self.legendSize.height / 2)
 
                 // This report, with a white ring so it reads on every zone color.
                 Circle()
@@ -1009,7 +1092,6 @@ struct TotalDailyDosePage: View {
             [Part(day: d.day, kind: basal, units: d.insulin.basalUnits),
              Part(day: d.day, kind: bolus, units: d.insulin.bolusUnits)]
         }
-        let schedules = report.insulinSchedules(f)
         VStack(alignment: .leading, spacing: 18) {
             // Named as on the overview, so the same number reads the same on both pages.
             MetricGrid(metrics: [
@@ -1017,25 +1099,15 @@ struct TotalDailyDosePage: View {
                 (String(localized: "Delivered basal per day", bundle: .module, comment: "Statistic label: basal actually delivered per day, temp basals and suspensions included"), f.insulin(s.averageDailyBasal)),
                 (String(localized: "Programmed basal per day", bundle: .module, comment: "Statistic label: basal the basal schedule would deliver per day"), s.averageDailyProgrammedBasal.map(f.insulin) ?? "–"),
                 (String(localized: "Bolus per day", bundle: .module, comment: "Statistic label: average bolus insulin per day"), f.insulin(s.averageDailyBolus)),
-                (String(localized: "Basal share", bundle: .module, comment: "Statistic label: basal share of total insulin"), f.percent(s.basalFraction, decimals: 0)),
                 (String(localized: "Suspended per day", bundle: .module, comment: "Statistic label: average pump suspension time per day"), f.duration(s.averageDailySuspendedDuration)),
-            ], compact: true)
+            ], details: [1: report.deliveredBasalDetails(f).joined(separator: "\n")].filter { !$0.value.isEmpty }, compact: true)
             Chart(parts) { part in
                 BarMark(x: .value(plotLabel("Day"), part.day, unit: .day, calendar: report.dayCalendar), y: .value(plotLabel("Units"), part.units))
                     .foregroundStyle(by: .value(plotLabel("Type"), part.kind))
             }
             .chartForegroundStyleScale([basal: ReportColors.basal, bolus: ReportColors.bolus])
             .reportDayAxis(report)
-            .chartFrame(schedules.isEmpty ? 360 : 190)
-            if !schedules.isEmpty {
-                Divider()
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(schedules.indices, id: \.self) { ScheduleBar(schedule: schedules[$0]) }
-                    DayAxis()
-                    Text(TherapyReport.settingsNote).font(SettingsText.small).foregroundStyle(Color.gray)
-                        .padding(.top, 4)
-                }
-            }
+            .chartFrame(360)
         }
     }
 }
@@ -1046,42 +1118,6 @@ enum SettingsText {
     static let heading = Font.system(size: 10, weight: .semibold)
     static let small = Font.system(size: 9)
     static let value = Font.system(size: 9, weight: .semibold)
-}
-
-/// A daily schedule as rows of (time, value) cells, six to a row, so 24 hourly basal rates take
-/// four lines.
-@available(iOS 16.0, macOS 13.0, *)
-struct ScheduleGrid: View {
-    let schedule: PrintedSchedule
-    var columns = 6
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(schedule.title).font(SettingsText.heading)
-                if let note = schedule.note {
-                    Text(note).font(SettingsText.small).foregroundStyle(Color.gray)
-                }
-            }
-            VStack(alignment: .leading, spacing: 3) {
-                ForEach(Array(stride(from: 0, to: schedule.rows.count, by: columns)), id: \.self) { start in
-                    HStack(spacing: 8) {
-                        ForEach(start ..< min(start + columns, schedule.rows.count), id: \.self) { index in
-                            HStack(spacing: 5) {
-                                Text(schedule.rows[index].time).font(SettingsText.small).foregroundStyle(Color.gray)
-                                Text(schedule.rows[index].value).font(SettingsText.value)
-                            }
-                            .monospacedDigit()
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        ForEach(0 ..< (columns - min(columns, schedule.rows.count - start)), id: \.self) { _ in
-                            Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 /// A daily schedule as one bar across the 24 hours, split where the value changes. Each part is
@@ -1181,22 +1217,28 @@ struct DayAxis: View {
     }
 }
 
-/// Everything the Insulin page does not show: glucose targets and the app's other settings,
-/// group by group.
+/// Every setting on one page: basal rates, carb ratios, insulin sensitivity and glucose targets
+/// as bars across the day over a shared hour axis, then the app's other settings group by group.
 @available(iOS 16.0, macOS 13.0, *)
 struct TherapySettingsPage: View {
     let report: TherapyReport
 
     var body: some View {
         let f = ReportFormatter(report: report)
-        let targets = report.targetSchedule(f)
+        let schedules = report.settingsSchedules(f)
         let groups = report.settings?.groups ?? []
-        if targets == nil && groups.isEmpty {
-            NoDataView(text: String(localized: "The app supplied no other settings.", bundle: .module, comment: "Settings page when there is nothing to show"))
+        if schedules.isEmpty && groups.isEmpty {
+            NoDataView(text: String(localized: "The app supplied no settings.", bundle: .module, comment: "Settings page when there is nothing to show"))
         } else {
             VStack(alignment: .leading, spacing: 18) {
-                if let targets {
-                    ScheduleGrid(schedule: targets)
+                if !schedules.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(schedules.indices, id: \.self) { ScheduleBar(schedule: schedules[$0]) }
+                        DayAxis()
+                    }
+                }
+                if !schedules.isEmpty && !groups.isEmpty {
+                    Divider()
                 }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 24, alignment: .top), GridItem(.flexible(), alignment: .top)],
                           alignment: .leading, spacing: 18) {
@@ -1268,35 +1310,65 @@ struct BolusDistributionPage: View {
     }
 }
 
+/// Carbohydrates per day, with fat and protein beside them for those who log them. The three
+/// stand side by side rather than stacked: grams of carbs, fat and protein do not add up to
+/// anything a reader needs.
 @available(iOS 16.0, macOS 13.0, *)
 struct CarbsPage: View {
     let report: TherapyReport
 
+    private struct Part: Identifiable {
+        let day: Date
+        let kind: String
+        let grams: Double
+        var id: String { "\(day.timeIntervalSince1970)-\(kind)" }
+    }
+
     var body: some View {
         let f = ReportFormatter(report: report)
         let s = report.summary.carbs
+        let carbs = Labels.carbs
+        let fat = Labels.fat
+        let protein = Labels.protein
+        let hasMacros = s.totalFatGrams > 0 || s.totalProteinGrams > 0
+        let parts = report.daily.flatMap { d in
+            [Part(day: d.day, kind: carbs, grams: d.carbs.totalGrams)] + (hasMacros
+                ? [Part(day: d.day, kind: fat, grams: d.carbs.totalFatGrams), Part(day: d.day, kind: protein, grams: d.carbs.totalProteinGrams)]
+                : [])
+        }
         VStack(alignment: .leading, spacing: 20) {
             MetricGrid(metrics: metrics(s, f))
-            Chart(report.daily, id: \.day) { day in
-                BarMark(x: .value(plotLabel("Day"), day.day, unit: .day, calendar: report.dayCalendar), y: .value(plotLabel("Carbs (g)"), day.carbs.totalGrams))
-                    .foregroundStyle(ReportColors.carbs)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(hasMacros
+                    ? String(localized: "Grams per day: carbohydrates, fat and protein.", bundle: .module, comment: "Chart caption on the nutrition page when fat and protein were logged")
+                    : String(localized: "Carbohydrates per day (g).", bundle: .module, comment: "Chart caption on the nutrition page when only carbohydrates were logged"))
+                    .font(.caption)
+                    .foregroundStyle(Color.gray)
+                Chart(parts) { part in
+                    BarMark(x: .value(plotLabel("Day"), part.day, unit: .day, calendar: report.dayCalendar), y: .value(plotLabel("Grams"), part.grams))
+                        .foregroundStyle(by: .value(plotLabel("Nutrient"), part.kind))
+                        .position(by: .value(plotLabel("Nutrient"), part.kind))
+                }
+                .chartForegroundStyleScale(domain: hasMacros ? [carbs, fat, protein] : [carbs],
+                                           range: hasMacros ? [ReportColors.carbs, ReportColors.fat, ReportColors.protein] : [ReportColors.carbs])
+                .chartLegend(hasMacros ? .visible : .hidden)
+                .reportDayAxis(report)
+                .chartFrame(360)
             }
-            .reportDayAxis(report)
-            .chartFrame(360)
         }
     }
 
     /// Everything per day or per entry; fat and protein only when any was logged.
     private func metrics(_ s: CarbStatistics, _ f: ReportFormatter) -> [(String, String)] {
         var metrics = [
-            (String(localized: "Average per day", bundle: .module, comment: "Statistic label: carbs per day"), f.grams(s.averageDailyGrams)),
+            (String(localized: "Carbs per day", bundle: .module, comment: "Statistic label: average grams of carbohydrate per day"), f.grams(s.averageDailyGrams)),
             (Labels.carbEntriesPerDay, f.number(s.averageDailyEntryCount)),
             (String(localized: "Average per entry", bundle: .module, comment: "Statistic label: carbs per entry"), f.grams(s.averagePerEntry)),
             (String(localized: "Largest entry", bundle: .module, comment: "Statistic label: largest carb entry"), f.grams(s.largestEntry)),
         ]
         if s.totalFatGrams > 0 || s.totalProteinGrams > 0 {
-            metrics.append((String(localized: "Fat / protein per day", bundle: .module, comment: "Statistic label: average grams of fat and protein per day"),
-                            "\(f.grams(s.averageDailyFatGrams)) / \(f.grams(s.averageDailyProteinGrams))"))
+            metrics.append((String(localized: "Fat per day", bundle: .module, comment: "Statistic label: average grams of fat per day"), f.grams(s.averageDailyFatGrams)))
+            metrics.append((String(localized: "Protein per day", bundle: .module, comment: "Statistic label: average grams of protein per day"), f.grams(s.averageDailyProteinGrams)))
         }
         if s.fatProteinEquivalentGrams > 0 {
             metrics.append((String(localized: "Fat/protein carb equivalents per day", bundle: .module, comment: "Statistic label: Trio fat/protein units as carbs, average per day"),

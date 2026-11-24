@@ -181,4 +181,26 @@ final class InsulinAndCarbStatisticsTests: XCTestCase {
         XCTAssertEqual(days[1].interval.duration, day)
         XCTAssertEqual(days[2].interval.duration, 12 * hour)
     }
+
+    func testDailyTracesAverageSlotsAndBreakAtGaps() {
+        let utc = TimeZone(identifier: "UTC")!
+        let midnight = Date(timeIntervalSince1970: 1_767_225_600) // 2026-01-01 00:00 UTC
+        func reading(_ minutes: Double, _ mgdL: Double, kind: GlucoseReading.Kind = .sensor) -> GlucoseReading {
+            GlucoseReading(date: midnight.addingTimeInterval(minutes * 60), mgdL: mgdL, kind: kind)
+        }
+        let traces = DailyGlucoseTrace.compute([
+            reading(1, 100), reading(3, 110), // one 5-minute slot, averaged
+            reading(6, 120), reading(11, 130),
+            reading(60, 90), // 49 minutes later: a new segment
+            reading(62, 400, kind: .fingerstick), // not sensor glucose
+            reading(1440 + 2, 150), // the next day
+        ], timeZone: utc)
+
+        XCTAssertEqual(traces.map(\.day), [midnight, midnight.addingTimeInterval(86400)])
+        XCTAssertEqual(traces[0].points.map(\.minute), [2.5, 7.5, 12.5, 62.5])
+        XCTAssertEqual(traces[0].points.map(\.mgdL), [105, 120, 130, 90])
+        XCTAssertEqual(traces[0].segments.map(\.count), [3, 1])
+        XCTAssertEqual(traces[1].points, [.init(minute: 2.5, mgdL: 150)])
+        XCTAssertEqual(DailyGlucoseTrace.compute([], timeZone: utc), [])
+    }
 }

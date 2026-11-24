@@ -8,7 +8,8 @@ extension TherapyReport {
     ///
     /// Glucose: time in range (with time below and above), GRI, CV / SD and eA1c (with its
     /// mmol/mol value). Insulin: total daily dose, programmed basal (the basal schedule) and
-    /// delivered basal, with delivered as a share of programmed. Empty glucose means no sensor data.
+    /// delivered basal, with its share of total daily dose and of programmed. Empty glucose means
+    /// no sensor data.
     public func overviewMetrics(_ f: ReportFormatter) -> (glucose: [OverviewMetric], insulin: [OverviewMetric]) {
         var glucose: [OverviewMetric] = []
         if let g = summary.glucose {
@@ -43,11 +44,22 @@ extension TherapyReport {
                  : String(localized: "Basal schedule", bundle: .module, comment: "Under programmed basal: where the number comes from")),
             (label: String(localized: "Delivered basal per day", bundle: .module, comment: "Statistic label: basal actually delivered per day, temp basals and suspensions included"),
              value: f.insulin(i.averageDailyBasal),
-             detail: i.deliveredBasalFraction.map {
-                 String(localized: "\(f.percent($0, decimals: 0)) of programmed", bundle: .module,
-                        comment: "Under delivered basal: delivered as a share of programmed basal")
-             }),
+             detail: deliveredBasalDetails(f).isEmpty ? nil : deliveredBasalDetails(f).joined(separator: " · ")),
         ]
         return (glucose, insulin)
+    }
+
+    /// What stands under "Delivered basal per day", on the overview and the Insulin page: basal as
+    /// a share of all insulin, then delivered as a share of programmed when there is a basal
+    /// schedule. Both are named, so neither percentage is taken for the other. Empty without insulin.
+    public func deliveredBasalDetails(_ f: ReportFormatter) -> [String] {
+        let i = summary.insulin
+        guard i.totalUnits > 0 else { return [] }
+        let share = String(localized: "\(f.percent(i.basalFraction, decimals: 0)) of total daily dose", bundle: .module,
+                           comment: "Under delivered basal: basal as a share of all insulin")
+        guard let delivered = i.deliveredBasalFraction else { return [share] }
+        let programmed = String(localized: "\(f.percent(delivered, decimals: 0)) of programmed", bundle: .module,
+                                comment: "Under delivered basal: delivered as a share of programmed basal")
+        return [share, programmed]
     }
 }

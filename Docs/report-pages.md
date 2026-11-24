@@ -1,14 +1,15 @@
 # What's on each report page
 
 The PDF has one page per section, in this order. The export sheet preselects the pages marked
-**default**; the by-day pages are opt-in and need at least two days. There is no separate AGP page; a small AGP sits on the overview. Glucose is shown in the
+**default**; the by-day pages are opt-in and need at least two days. The AGP is on the overview and, at full size, on a page of its own; the GRI grid is on the overview only.
+The sheet offers the last day, week, two weeks, month or three months. Glucose is shown in the
 user's unit (mg/dL or mmol/L). Insulin and carbs are per-day averages, never period totals.
-Examples below are from 14 days of synthetic data. [`sample-report.pdf`](sample-report.pdf) has the six default pages; the optional ones are described from the same data with every page switched on.
+Examples below are from 14 days of synthetic data. [`sample-report.pdf`](sample-report.pdf) has the eight default pages; the optional ones are described from the same data with every page switched on.
 
 ## On every page
 
 - **Header:**
-  - "Glucose Report", and the patient name if one was entered. The app is named under Software, and a preset's name is not printed.
+  - "AID Therapy Report", and the patient name if one was entered. The app is named under Software, and a preset's name is not printed.
   - Category · range, e.g. "Glucose · Last 14 days (2026-01-01 00:00 – 2026-01-15 00:00)".
   - "Generated *date time (GMT+x)* · Source · Units".
   - Three columns:
@@ -22,9 +23,9 @@ Examples below are from 14 days of synthetic data. [`sample-report.pdf`](sample-
 ## 1. Overview (default)
 
 Small numbers (14 pt values, 8.5 pt labels, fixed sizes so it reads the same rendered on an iPhone
-as on a Mac), in four columns.
+as on a Mac).
 
-**Glucose**
+**Glucose** (four tiles in a row)
 
 | Tile | Value | Line under it |
 | --- | --- | --- |
@@ -34,15 +35,20 @@ as on a Mac), in four columns.
 | eA1c | 7.0% | 53 mmol/mol |
 
 - **Time in range bar:** one thin horizontal bar, very low → very high. Under it, each range with its cut-offs and share, e.g. "In range (70–180) 72.5%".
-- **Mini AGP:** median with 25–75% and 5–95% bands by time of day, plus the low and high threshold lines. The caption names the bands, so there is no legend. There is no separate AGP page.
+- **Mini AGP:** median with 25–75% and 5–95% bands by time of day, plus the low and high threshold lines. The caption names the bands, so there is no legend. The AGP page has the same chart at full size.
 
-**Insulin**
+**Glycemia Risk Index** (bottom left; the score and zone are the GRI tile above)
+
+- The zone triangles A–E, with the hypoglycemia component on the x axis and the hyperglycemia component on the y axis. A dot marks this period. The zone legend stands beside the grid.
+- No worked sum and no explanation.
+
+**Insulin** (bottom right, one number under the other)
 
 | Tile | Value | Line under it |
 | --- | --- | --- |
 | Total daily dose | 39.5 U | |
 | Programmed basal per day | 19.2 U | Basal schedule, or "No basal schedule" with value "–" |
-| Delivered basal per day | 19.0 U | 99% of programmed |
+| Delivered basal per day | 19.0 U | 48% of total daily dose · 99% of programmed |
 
 ## 2. Glucose Distribution (default)
 
@@ -56,21 +62,22 @@ as on a Mac), in four columns.
 - **Next to the bar:** mean, median, standard deviation, coefficient of variation, GMI, lowest / highest.
 - **"By time of day":** one full-height stacked bar each for night (00–06), morning (06–12), afternoon (12–18) and evening (18–24), all days overlaid, as wide as the bar above. All four keep their place even when one has no readings. Each range's share is printed inside its segment when it is at least 6%; the legend names the ranges. These are the same parts of the day as LoopFollow's statistics.
 
-## 3. Glycemia Risk Index (default)
+## 3. Ambulatory Glucose Profile (AGP) (default)
 
-- **Header line:** "GRI 22.0 / 100", "Zone B".
-- **Chart:** the zone triangles A–E, with the hypoglycemia component on the x axis and the hyperglycemia component on the y axis. A dot marks this period.
-- **Numbers:**
-  - Very low and low with the hypoglycemia component.
-  - High and very high with the hyperglycemia component.
-  - All against fixed thresholds in mg/dL.
-- **Worked sum:**
-  - "Weighted hypoglycemia: 3 × 0.0 = 0.0"
-  - "Weighted hyperglycemia: 1.6 × 13.8 = 22.0"
-  - "Combined: 22.0, capped at 100."
-- **Explanation:** what GRI is, that it uses fixed thresholds, and that short periods or sensor gaps make it less representative.
+- **Chart:** the overview's AGP at full size: median with 25–75% and 5–95% bands by time of day, all days overlaid, plus the low and high threshold lines.
+- **Legend:** names the two bands and the median.
+- **Caption:** explains the median and the bands.
+- **Text export:** one row per hour with the 5%, 25%, median, 75% and 95% values.
 
-## 4. Glucose Percentiles by Day (by day)
+## 4. Daily Glucose Overlay (default)
+
+- **Chart:** every day's sensor glucose drawn over the others by time of day, midnight to midnight, one line per day, each day in its own color. A line breaks where the sensor was away for more than 20 minutes.
+- **Also drawn:** the target range shaded, and the low and high threshold lines. No median or average; that is the AGP page.
+- **Legend:** each day's date (MM-dd) with its color, for up to 31 days. Longer periods keep the colors but have no legend.
+- **Caption:** says what the lines are and how many days are drawn.
+- **Text export:** the number of days only; the chart is in the PDF.
+
+## 5. Glucose Percentiles by Day (by day)
 
 - **Chart:** one box per day.
   - Whisker 5–95%, box 25–75%, dot at the median.
@@ -79,12 +86,12 @@ as on a Mac), in four columns.
 - **Caption:** "Per day: whisker 5–95%, box 25–75%, dot median (mg/dL)."
 - **No numbers on the page.**
 
-## 5. Glucose Distribution by Day (by day)
+## 6. Glucose Distribution by Day (by day)
 
 - **Chart:** one 100% stacked bar per day: very low, low, in range, high, very high.
 - **No numbers or caption on the page.**
 
-## 6. Average Glucose by Day (by day)
+## 7. Average Glucose by Day (by day)
 
 - **Numbers:**
   - Days with data, e.g. "14 of 14".
@@ -98,48 +105,49 @@ as on a Mac), in four columns.
 - **Caption:** explains the colors and counts.
 - **Low coverage:** days under 50% CGM coverage are marked `*`, with the note "Under 50% CGM coverage that day."
 
-## 7. Carbohydrates (default)
+## 8. Nutrition (default)
+
+Carbohydrates, with fat and protein for those who log them. The export sheet lists it as "Total Meals" under "Nutrition".
 
 - **Numbers:**
-  - Average per day.
+  - Carbs per day.
   - Carb entries per day.
   - Average per entry.
   - Largest entry.
-  - Fat / protein per day, only when any was logged.
+  - Fat per day and protein per day, only when any was logged.
   - Fat/protein carb equivalents per day (Trio FPU), only when there are any.
-- **Chart:** carbs per day.
+- **Chart:** carbs per day. When fat or protein was logged, three bars side by side per day (carbs orange, fat brown, protein teal) with a legend. They are not stacked, since the grams do not add up to anything useful.
 - **Not counted as carb entries:** fat/protein-only meals.
 
-## 8. Insulin (default)
+## 9. Insulin (default)
 
 - **Numbers** (named as on the Overview):
   - Total daily dose.
-  - Delivered basal per day.
+  - Delivered basal per day, with "48% of total daily dose" and "99% of programmed" under it (the second only with a basal schedule).
   - Programmed basal per day ("–" without a basal schedule).
   - Bolus per day.
-  - Basal share.
   - Suspended per day.
-- **Chart:** stacked basal + bolus per day (shorter when settings follow).
-- **Settings**, when the app supplies them, each as one horizontal bar across the day, split where the value changes:
+- **Chart:** stacked basal + bolus per day.
+
+## 10. Settings (default)
+
+Every setting is on this page.
+
+- **Schedules**, each as one horizontal bar across the day, split where the value changes:
   - Basal rates (U/h, blue), with the range and what the schedule delivers in a day, e.g. "0.70–0.90 · 19.2 U per day".
   - Carb ratios (g/U, orange), with the range.
   - Insulin sensitivity (mg/dL or mmol/L per U, purple), with the range.
+  - Glucose targets (green): one value, or low–high.
   - Each part is shaded by its value (darker is higher) and carries the value when it is wide enough; the range covers parts too narrow for a label.
   - A shared hour axis (00:00–24:00 every three hours) under the bars.
-  - "Settings in force when the report was made. Changes during the period are not shown."
-
-## 9. Settings (opt-in)
-
-Everything the Insulin page does not show:
-
-- **Glucose targets** by time of day (one value, or low–high).
 - **The app's other settings in groups**, two groups to a row, under the app's own names:
   - **Loop:** Delivery Limits; Glucose Settings (safety limit, pre-meal and workout ranges); Insulin Model; Dosing.
   - **Trio:** Limits; Insulin Model; SMB; Algorithm (dosing mode, UAM, Dynamic ISF, adjustment factor, autosens).
   - **LoopFollow:** whatever the followed site's Nightscout profile holds (insulin action time).
-- **Nothing supplied:** "The app supplied no other settings."
+- "Settings in force when the report was made. Changes during the period are not shown."
+- **Nothing supplied:** "The app supplied no settings."
 
-## 10. Bolus Distribution (opt-in)
+## 11. Bolus Distribution (opt-in)
 
 - **Numbers:**
   - Manual bolus per day.
@@ -149,7 +157,7 @@ Everything the Insulin page does not show:
   - Automatic boluses per day.
 - **Chart:** stacked manual / automatic (SMB) / external per day.
 
-## 11. Data Quality (default)
+## 12. Data Quality (default)
 
 - **Numbers:**
   - CGM coverage.
@@ -167,7 +175,7 @@ tables, and the heatmap becomes one table with a row per week.
 These are my notes from putting this list together, not decisions:
 
 - **Repeats of the overview:** CV and SD appear on both the Overview and Glucose Distribution.
-- **Carbs page title:** the page is "Carbohydrates", but the export sheet calls it "Total Meals" (Trio's name).
+- **Nutrition page title:** the page is "Nutrition", but the export sheet calls it "Total Meals" (Trio's name).
 - **External bolus:** "External bolus per day" shows 0.0 U even when there are no external boluses.
 - **Pages with only a chart:** Percentiles by Day and Distribution by Day have no numbers.
 - **Data Quality:** says how many problems there are, not which ones.

@@ -33,7 +33,7 @@ public struct PrintedSchedule: Sendable {
 }
 
 extension TherapyReport {
-    /// Basal rates, carb ratios and ISF, as the Insulin page prints them. Missing ones are left out.
+    /// Basal rates, carb ratios and ISF, as the Settings page prints them. Missing ones are left out.
     public func insulinSchedules(_ f: ReportFormatter) -> [PrintedSchedule] {
         guard let settings else { return [] }
         let unit = displayUnit.rawValue
@@ -82,7 +82,12 @@ extension TherapyReport {
         )
     }
 
-    /// Printed with every settings table.
+    /// Every schedule the Settings page prints, in order: basal rates, carb ratios, ISF and glucose targets.
+    public func settingsSchedules(_ f: ReportFormatter) -> [PrintedSchedule] {
+        insulinSchedules(f) + [targetSchedule(f)].compactMap { $0 }
+    }
+
+    /// Printed with the settings.
     public static var settingsNote: String {
         String(localized: "Settings in force when the report was made. Changes during the period are not shown.", bundle: .module,
                comment: "Note under the settings tables")

@@ -76,8 +76,9 @@ final class StringCatalogTests: XCTestCase {
     func testEnglishFallbackMatchesSourceStrings() {
         XCTAssertEqual(ReportRange.lastDays(14).displayName, "Last 14 days")
         XCTAssertEqual(ReportRange.day.displayName, "Last 24 hours")
-        XCTAssertEqual(ReportSection.glycemiaRiskIndex.title, "Glycemia Risk Index")
-        XCTAssertEqual(ReportSection.Category.carbs.title, "Carbs")
+        XCTAssertEqual(ReportSection.glucoseDailyOverlay.title, "Daily Glucose Overlay")
+        XCTAssertEqual(ReportSection.Category.carbs.title, "Nutrition")
+        XCTAssertEqual(ReportSection.carbsTotals.title, "Nutrition")
         XCTAssertEqual(ReportSection.glucoseDistribution.menuTitle, "Distribution")
         XCTAssertEqual(DayPeriodRanges.Period.afternoon.title, "Afternoon")
         let f = ReportFormatter(unit: .mgdL, timeZone: TimeZone(identifier: "UTC")!)

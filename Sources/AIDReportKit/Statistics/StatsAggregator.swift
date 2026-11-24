@@ -65,6 +65,11 @@ public struct StatsAggregator: Sendable {
         DayPeriodRanges.compute(dataset.glucose, timeZone: timeZone, thresholds: thresholds)
     }
 
+    /// Each day's sensor glucose by time of day, for the daily overlay.
+    public func dailyTraces(_ dataset: TherapyDataset) -> [DailyGlucoseTrace] {
+        DailyGlucoseTrace.compute(dataset.glucose, timeZone: timeZone)
+    }
+
     public func agp(_ dataset: TherapyDataset) -> AGPProfile {
         AGPProfile.compute(dataset.glucose, timeZone: timeZone, bucketMinutes: agpBucketMinutes, thresholds: thresholds)
     }

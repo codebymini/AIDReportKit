@@ -3,7 +3,8 @@ import Foundation
 /// A fully computed report: what renderers (Markdown, JSON, CSV, PDF) consume.
 public struct TherapyReport: Hashable, Codable, Sendable {
     /// 2: `dayPeriods` and `settings` added.
-    public static let currentSchemaVersion = 2
+    /// 3: `dailyTraces` added; the `glycemiaRiskIndex` section is gone (GRI is on the overview).
+    public static let currentSchemaVersion = 3
 
     public var schemaVersion: Int
     public var definition: ReportDefinition
@@ -17,6 +18,8 @@ public struct TherapyReport: Hashable, Codable, Sendable {
     public var agp: AGPProfile
     /// Time in ranges for night, morning, afternoon and evening, all days overlaid.
     public var dayPeriods: [DayPeriodRanges]
+    /// Each day's sensor glucose by time of day, for the daily overlay; days without readings are left out.
+    public var dailyTraces: [DailyGlucoseTrace]
     /// Issues found in the raw data, before sanitizing.
     public var validation: ValidationReport
     /// The first and last data point the statistics rest on; `nil` when there is no data.
@@ -30,7 +33,7 @@ public struct TherapyReport: Hashable, Codable, Sendable {
     /// The same for every report, whichever app made it and whatever preset it came from: the app
     /// is named under Software in the header, and a preset's name is only for finding it again.
     public var title: String {
-        String(localized: "Glucose Report", bundle: .module, comment: "Report title, at the top of every PDF page and of text exports")
+        String(localized: "AID Therapy Report", bundle: .module, comment: "Report title, at the top of every PDF page and of text exports")
     }
 
     /// The definition's sections in order, minus those that do not fit the interval.
@@ -48,7 +51,7 @@ public struct ReportOptions: Sendable {
     /// Fills basal gaps (needed for Trio and Nightscout, which only record temp basals) and is
     /// the programmed basal reports compare delivered basal with.
     public var basalSchedule: BasalSchedule?
-    /// Carb ratios, ISF, targets and other settings printed on the Insulin and Settings pages.
+    /// Carb ratios, ISF, targets and other settings printed on the Settings page.
     /// The basal schedule above is shown with them.
     public var therapySettings: TherapySettingsSnapshot?
     public var agpBucketMinutes: Int
@@ -126,6 +129,7 @@ public struct ReportBuilder: Sendable {
             daily: aggregator.daily(clean),
             agp: aggregator.agp(clean),
             dayPeriods: aggregator.dayPeriods(clean),
+            dailyTraces: aggregator.dailyTraces(clean),
             validation: validation,
             dataSpan: clean.dataSpan,
             settings: options.reportedSettings
