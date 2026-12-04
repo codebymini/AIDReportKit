@@ -30,6 +30,11 @@ Quality page carry a warning naming the short day(s) (`TherapyReport.partialDayW
 
 ## Glucose
 
+- **Every statistic weighs time, not readings.** Sensor readings are first averaged into
+  5-minute slots (`GlucoseSlots`), and time in range, mean, SD, CV, GMI, eA1c, percentiles, GRI,
+  the AGP and the ranges by time of day are computed from one value per slot. A 1-minute sensor,
+  a change of sensor mid-period or a second uploader therefore does not make part of the period
+  count several times. `readingCount` is still the number of readings as delivered.
 - **CGM coverage** is the share of 5-minute slots with at least one reading, so it is correct for
   both 1-minute and 5-minute sensors.
 - **AGP** is the 5/25/50/75/95 percentiles by time of day (60-minute buckets by default) on the
