@@ -8,76 +8,82 @@ the app's own helpers rather than around them.
 | App | Adapter | Reads | History | Basal schedule | Verified against |
 | --- | --- | --- | --- | --- | --- |
 | Loop | [`Loop/LoopTherapyDataSource.swift`](Loop/LoopTherapyDataSource.swift) | `GlucoseStore`, `DoseStore` (normalized doses), `CarbStore` | 7 days (`Bundle.main.localCacheDuration`), so the sheet offers D and W only | `BasalSchedule(_:)` from `LoopSettings.basalRateSchedule`: scheduled basal is only recorded between pump events | LoopKit/LoopWorkspace `dev` c50b6bb |
-| Trio | [`Trio/TrioTherapyDataSource.swift`](Trio/TrioTherapyDataSource.swift), [`Trio/ReportExportSetup.swift`](Trio/ReportExportSetup.swift) | `GlucoseStored`, `PumpEventStored` (+ bolus/tempBasal), `CarbEntryStored` via `CoreDataStack.fetchEntitiesAsync` | 90 days | `BasalSchedule(trioProfile:)` from `Stat.Provider.basalProfile()` (today's profile; Trio keeps no profile history) | nightscout/Trio `dev` 3f6b238 |
-| LoopFollow | [`LoopFollow/LoopFollowStats.swift`](LoopFollow/LoopFollowStats.swift) | Nightscout | Whatever the site holds | From the Nightscout profile | loopandlearn/LoopFollow `dev` 9f05be2 |
+| Trio | [`Trio/TrioTherapyDataSource.swift`](Trio/TrioTherapyDataSource.swift), [`Trio/ReportExportSetup.swift`](Trio/ReportExportSetup.swift) | `GlucoseStored`, `PumpEventStored` (+ bolus/tempBasal), `CarbEntryStored` via `CoreDataStack.fetchEntitiesAsync` | 90 days | `BasalSchedule(trioProfile:)` from `Stat.Provider.basalProfile()` (today's profile; Trio keeps no profile history) | nightscout/Trio `dev` 7328085 |
+| LoopFollow | [`LoopFollow/LoopFollowStats.swift`](LoopFollow/LoopFollowStats.swift) | Nightscout | Whatever the site holds | From the Nightscout profile | loopandlearn/LoopFollow `dev` 324076b |
 
 Any app can additionally use `NightscoutTherapyDataSource`, `HealthKitTherapyDataSource`, or a
 `MergedTherapyDataSource` combining them with its own adapter.
 
-## Current wiring in `workspaces/`
+## Current wiring
 
-Each app is on its `feature/aid-stats` branch with the package linked by relative path and the
-adapter compiled into the app target:
+Trio and LoopFollow each have a `feature/aid-therapy-report` branch: their `dev` plus one commit,
+with the package as a git submodule at `AIDReportKit/` pinned to a commit, and the adapter
+compiled into the app target. Loop has not been moved to the submodule yet.
 
-| App | Project change | Adapter location | Products linked to the app target |
+| App | Package | Adapter location | Products linked to the app target |
 | --- | --- | --- | --- |
-| Loop | `Loop/Loop.xcodeproj` → local package `../../AIDReportKit` | `Loop/Loop/Managers/LoopTherapyDataSource.swift` | AIDReportKit, AIDReportUI |
-| Trio | `Trio.xcodeproj` → local package `../AIDReportKit` | `Trio/Sources/Modules/Stat/TrioTherapyDataSource.swift`, `Trio/Sources/Modules/Stat/StatStateModel+Setup/ReportExportSetup.swift` | AIDReportKit, AIDReportUI |
-| LoopFollow | `LoopFollow.xcodeproj` → local package `../AIDReportKit` | `LoopFollow/Stats/LoopFollowStats.swift` (synced folder, no file entry needed) | AIDReportKit, AIDReportNightscout, AIDReportUI |
+| Trio | Submodule `AIDReportKit`, local package `AIDReportKit` in `Trio.xcodeproj`, also listed in `Trio.xcworkspace` | `Trio/Sources/Modules/Stat/TrioTherapyDataSource.swift`, `Trio/Sources/Modules/Stat/StatStateModel+Setup/ReportExportSetup.swift` | AIDReportKit, AIDReportUI |
+| LoopFollow | Submodule `AIDReportKit`, local package `AIDReportKit` in `LoopFollow.xcodeproj` | `LoopFollow/Stats/LoopFollowStats.swift` | AIDReportKit, AIDReportNightscout, AIDReportUI |
+| Loop | Not yet a submodule. Inside LoopWorkspace the package path from `Loop/Loop.xcodeproj` would be `../AIDReportKit` | `Loop/Loop/Managers/LoopTherapyDataSource.swift` | AIDReportKit, AIDReportUI |
 
-The project edits were made with [`Scripts/wire-xcode-project.py`](../Scripts/wire-xcode-project.py),
-which adds only the package reference, product dependencies, link phase entries and (for
-non-synced folders) the adapter's file and build entries. To reapply it to a fresh clone:
+Both Trio and LoopFollow keep their sources in synced folders, so an adapter file needs no entry
+in the project file: only the package reference, the product dependencies and the link phase.
+[`Scripts/wire-xcode-project.py`](../Scripts/wire-xcode-project.py) makes exactly those edits
+(and, for a project without synced folders, the adapter's file and build entries):
 
 ```sh
-Scripts/wire-xcode-project.py ../Trio/Trio.xcodeproj --target Trio --package-path ../AIDReportKit \
-  --products AIDReportKit,AIDReportUI --source TrioTherapyDataSource.swift --group-sibling StatStateModel.swift
+Scripts/wire-xcode-project.py ../Trio/Trio.xcodeproj --target Trio --package-path AIDReportKit \
+  --products AIDReportKit,AIDReportUI
 ```
-
-The `../` paths only work with the side-by-side `workspaces/` layout. Once AIDReportKit has a
-remote, vendor it as a submodule like Trio's `RoundWhiteDiscKit` and change `relativePath` to
-`AIDReportKit` (Trio, LoopFollow) or `../AIDReportKit` (Loop's project inside LoopWorkspace).
 
 The copies inside the apps are the ones that compile; the files in this folder are the templates
 they were made from. Keep the code in sync when changing an adapter. Trio and LoopFollow run
 SwiftFormat as a build phase, which rewrites the copies to house style and replaces the file
 header comment, so the essentials are repeated as doc comments on the adapter types.
 
-All three apps build for the iOS 26.1 simulator with these changes (Xcode 26.1). LoopFollow
-`dev` at 9f05be2 fails to build on its own: `BackgroundRefreshType.delayBoundedByHeartbeatInterval`
-is missing the `.hub` case. Adding `.hub` to the `return false` branch fixes it; that fix is
-upstream's to make and is not part of this branch.
+Trio's SwiftFormat build phase formats everything under the repository root, so the submodule
+has to be on its exclude list (`--exclude AIDReportKit` in `scripts/swiftformat.sh`), or every
+build rewrites the package's sources.
+
+Trio builds for the iOS 26.1 simulator and LoopFollow for a device with these changes
+(Xcode 26.1).
 
 ## Export button
 
 Each app opens the shared `ReportExportView` (AIDReportUI): segmented range, an "Include" list
-of expanding categories with per-chart toggles, saved presets, then Export → patient name prompt → system share sheet. Presets are stored as JSON in the app's
+of expanding categories with per-page toggles, saved presets, then Export → patient name prompt → system share sheet. Presets are stored as JSON in the app's
 Application Support folder.
 
 | App | Where | Builds the report with |
 | --- | --- | --- |
 | Loop | Settings → Support → **Statistics Report** (once onboarding is complete) | `DeviceDataManager.makeStatisticsReport`: Loop's stores + basal schedule + therapy settings (`TherapySettingsSnapshot(loop:dosing:displayUnit:)`) + header, read when the report is made |
-| Trio | Statistics → share icon, top right (same spot as nightscout/Trio#1746) | `Stat.StateModel.makeAIDReport`: Core Data + basal profile + therapy settings from the stored ISF, carb ratio, target and pump settings files and preferences + header |
+| Trio | Statistics → share icon, top right. It replaces Trio's own Statistics PDF export (nightscout/Trio#1777), which the branch removes | `Stat.StateModel.makeAIDReport`: Core Data + basal profile + therapy settings from the stored ISF, carb ratio, target and pump settings files and preferences + header |
 | LoopFollow | Statistics → share icon next to Refresh (disabled without a Nightscout URL) | `LoopFollowStats.makeReport`: Nightscout + the site profile's basal schedule and settings, on the looper's clock |
 
 ## 1. Add the package
 
-During development, with the apps checked out next to the package (`workspaces/`):
+Add the package as a git submodule, the way LoopWorkspace and Trio already vendor their kits. A
+submodule is pinned to one commit; moving to a newer version of the package is a deliberate bump
+of that pin.
 
-1. Open the app's workspace (`LoopWorkspace.xcworkspace`, `Trio.xcworkspace`, `LoopFollow.xcodeproj`).
-2. **File → Add Package Dependencies… → Add Local…** and pick `../AIDReportKit`.
+```sh
+git submodule add https://github.com/codebymini/AIDReportKit.git AIDReportKit
+```
+
+Then, in Xcode:
+
+1. Open the app's workspace (`LoopWorkspace.xcworkspace`, `Trio.xcworkspace`,
+   `LoopFollow.xcworkspace`).
+2. **File → Add Package Dependencies… → Add Local…** and pick the `AIDReportKit` folder.
 3. Link the products the app needs to its app target:
    - Loop: `AIDReportKit`, `AIDReportUI` (+ `AIDReportHealthKit` / `AIDReportNightscout` if wanted)
    - Trio: `AIDReportKit`, `AIDReportUI`
    - LoopFollow: `AIDReportKit`, `AIDReportNightscout`, `AIDReportUI`
    - Each app's test target: `AIDReportTesting`
 
-Once the package has a remote, add it as a git submodule the way LoopWorkspace and Trio already
-vendor their kits:
-
-```sh
-git submodule add <AIDReportKit remote URL> AIDReportKit
-```
+Xcode labels the package "local" because the project refers to it by path; the folder it points
+to is the submodule. To work on the package while building an app, edit it in the submodule
+folder, push, and commit the new pin in the app.
 
 ## 2. Add the adapter
 
@@ -124,9 +130,8 @@ XCTAssertEqual(failures, [])
   spread over its unsuspended time before the report clips suspended time (as `TDDSetup` does).
   A fat/protein-only meal is stored as a carb entry with 0 g and is not counted as a carb entry;
   FPU carb equivalents (`isFPU`) are tagged and kept out of carb totals. The CGM is named from
-  `DeviceCatalog` and the dosing mode by `DosingMode.displayName`. The Statistics PDF export in
-  nightscout/Trio#1746 can keep its own chart pages and use `ReportPage` / `PDFReportExporter`
-  for the chrome, or switch to the built-in pages.
+  `DeviceCatalog` and the dosing mode by `DosingMode.displayName`. The branch removes Trio's own
+  Statistics PDF export (nightscout/Trio#1777) and opens this report from the same button.
 - **LoopFollow**: holds only `downloadDays` of data in memory, so reports read Nightscout, with
   the same requests LoopFollow itself makes (token as a query item, no cached responses, the
   profile in force now). The report keeps the looper's clock (see `reportTimeZone(profile:)`),
