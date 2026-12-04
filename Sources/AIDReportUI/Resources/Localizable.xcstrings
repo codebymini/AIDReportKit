@@ -22,9 +22,6 @@
     "Automatic boluses per day" : {
       "comment" : "Statistic label: average number of automatic boluses per day"
     },
-    "Average per day" : {
-      "comment" : "Statistic label: carbs per day"
-    },
     "Average per entry" : {
       "comment" : "Statistic label: carbs per entry"
     },
@@ -33,9 +30,6 @@
     },
     "Basal record coverage" : {
       "comment" : "Statistic label: share of time covered by basal records"
-    },
-    "Basal share" : {
-      "comment" : "Statistic label: basal share of total insulin"
     },
     "Bolus" : {
       "comment" : "Insulin type / chart series"
@@ -58,14 +52,20 @@
     "Carb entries per day" : {
       "comment" : "Statistic label: average number of carb entries per day"
     },
+    "Carbohydrates per day (g)." : {
+      "comment" : "Chart caption on the nutrition page when only carbohydrates were logged"
+    },
+    "Carbs" : {
+      "comment" : "Chart series: carbohydrates, short"
+    },
+    "Carbs per day" : {
+      "comment" : "Statistic label: average grams of carbohydrate per day"
+    },
     "Coefficient of variation" : {
       "comment" : "Statistic label"
     },
     "Collapsed" : {
       "comment" : "Accessibility value of a closed category row"
-    },
-    "Combined: %@, capped at 100." : {
-      "comment" : "GRI formula result; the argument is the uncapped score"
     },
     "Could not render the PDF content." : {
       "comment" : "Export error"
@@ -75,6 +75,17 @@
     },
     "Each cell is one day's average glucose (%@), colored by the range it falls in. The number after each range is how many days fell in it." : {
       "comment" : "Heatmap caption; the argument is the glucose unit"
+    },
+    "Each line is one day of sensor glucose (%@), midnight to midnight, each day in its own color, %lld days in all. The shaded band is the target range." : {
+      "comment" : "Caption of the daily overlay chart; arguments are the glucose unit and the number of days",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Each line is one day of sensor glucose (%1$@), midnight to midnight, each day in its own color, %2$lld days in all. The shaded band is the target range."
+          }
+        }
+      }
     },
     "Errors" : {
       "comment" : "Count of validation errors"
@@ -97,20 +108,17 @@
     "Failed to write PDF file: %@" : {
       "comment" : "Export error; the argument is the system error message"
     },
-    "Fat / protein per day" : {
-      "comment" : "Statistic label: average grams of fat and protein per day"
+    "Fat" : {
+      "comment" : "Chart series: grams of fat"
+    },
+    "Fat per day" : {
+      "comment" : "Statistic label: average grams of fat per day"
     },
     "Fat/protein carb equivalents per day" : {
       "comment" : "Statistic label: Trio fat/protein units as carbs, average per day"
     },
     "GMI" : {
       "comment" : "Statistic label: Glucose Management Indicator"
-    },
-    "GRI" : {
-      "comment" : "Statistic label: Glycemia Risk Index"
-    },
-    "GRI combines low and high glucose exposure into a 0–100 score; lower is less risk. It uses fixed thresholds regardless of target range or display unit. Short periods and sensor gaps make it less representative." : {
-      "comment" : "GRI explanation on the report page"
     },
     "Generated %@ · Source: %@ · Units: %@" : {
       "comment" : "PDF page subtitle; arguments are a date and time, the data source and the glucose unit",
@@ -126,8 +134,17 @@
     "Glucose" : {
       "comment" : "Overview page heading above the glucose numbers"
     },
+    "Glucose by time of day (%@), all days overlaid. The line is the median: half of the readings at that time of day are above it, half below. The dark band holds the middle half of the readings (25–75%%), the light band nine in ten (5–95%%). The horizontal lines are the low and high thresholds." : {
+      "comment" : "Caption of the AGP page; the argument is the glucose unit"
+    },
     "Glucose by time of day (%@), all days overlaid: median with 25–75%% and 5–95%% bands." : {
       "comment" : "Caption of the small AGP chart on the overview page; the argument is the glucose unit"
+    },
+    "Glycemia Risk Index" : {
+      "comment" : "Overview page heading above the GRI grid"
+    },
+    "Grams per day: carbohydrates, fat and protein." : {
+      "comment" : "Chart caption on the nutrition page when fat and protein were logged"
     },
     "Hardware" : {
       "comment" : "PDF header column: CGM, pump and phone"
@@ -135,17 +152,8 @@
     "High" : {
       "comment" : "Glucose band, short"
     },
-    "High (>180–250 mg/dL)" : {
-      "comment" : "GRI band with its fixed thresholds"
-    },
-    "Hyperglycemia component" : {
-      "comment" : "GRI component label"
-    },
     "Hyperglycemia component (%)" : {
       "comment" : "GRI grid vertical axis title"
-    },
-    "Hypoglycemia component" : {
-      "comment" : "GRI component label"
     },
     "Hypoglycemia component (%)" : {
       "comment" : "GRI grid horizontal axis title"
@@ -164,9 +172,6 @@
     },
     "Low" : {
       "comment" : "Glucose band, short"
-    },
-    "Low (54–<70 mg/dL)" : {
-      "comment" : "GRI band with its fixed thresholds"
     },
     "Lowest / highest" : {
       "comment" : "Statistic label: minimum and maximum glucose"
@@ -224,6 +229,12 @@
     "Programmed basal per day" : {
       "comment" : "Statistic label: basal the basal schedule would deliver per day"
     },
+    "Protein" : {
+      "comment" : "Chart series: grams of protein"
+    },
+    "Protein per day" : {
+      "comment" : "Statistic label: average grams of protein per day"
+    },
     "Range" : {
       "comment" : "Export sheet section for the report date range"
     },
@@ -263,7 +274,7 @@
     "Suspended per day" : {
       "comment" : "Statistic label: average pump suspension time per day"
     },
-    "The app supplied no other settings." : {
+    "The app supplied no settings." : {
       "comment" : "Settings page when there is nothing to show"
     },
     "The report has no pages to export." : {
@@ -275,42 +286,14 @@
     "Very high" : {
       "comment" : "Glucose band, short"
     },
-    "Very high (>250 mg/dL)" : {
-      "comment" : "GRI band with its fixed threshold"
-    },
     "Very low" : {
       "comment" : "Glucose band, short"
-    },
-    "Very low (<54 mg/dL)" : {
-      "comment" : "GRI band with its fixed threshold"
     },
     "Warnings" : {
       "comment" : "Count of validation warnings"
     },
-    "Weighted hyperglycemia: 1.6 × %@ = %@" : {
-      "comment" : "GRI formula line with computed numbers",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Weighted hyperglycemia: 1.6 × %1$@ = %2$@"
-          }
-        }
-      }
-    },
-    "Weighted hypoglycemia: 3 × %@ = %@" : {
-      "comment" : "GRI formula line with computed numbers",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Weighted hypoglycemia: 3 × %1$@ = %2$@"
-          }
-        }
-      }
-    },
     "Zone %@" : {
-      "comment" : "GRI zone; the argument is a letter A–E"
+      "comment" : "Beside the GRI score on the overview page: its zone letter A–E"
     },
     "Zone %@ (%@)" : {
       "comment" : "GRI grid legend entry; arguments are the zone letter and its score range",

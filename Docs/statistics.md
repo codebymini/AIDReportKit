@@ -1,0 +1,101 @@
+# How the numbers are calculated
+
+The formulas are in the [README](../README.md#statistics). This page covers the rules behind
+them: which clock a report keeps, what counts as a day, and how insulin, carbs and settings are
+read. What each page shows is in [report-pages.md](report-pages.md).
+
+## Units
+
+Glucose is mg/dL inside the package. `GlucoseUnit` converts only for display, with HealthKit's
+factor (18.015588, as in Loop and LoopKit).
+
+## Time zone
+
+Days, times of day, midnight and every printed time are on the clock of
+`DataSourceInfo.timeZone`, never implicitly the device's.
+
+- Loop and Trio run on the looper's phone, so that is the device time zone.
+- A follower passes the looper's: `NightscoutTherapyDataSource.profile()` returns the time zone in
+  the site's profile (Trio/AAPS region names, Loop's `ETC/GMT-1`, plain offsets) and
+  `usingTimeZone(_:)` applies it.
+
+The header prints it, e.g. `Generated 2026-11-14 23:33 (GMT+1)`.
+
+## Partial days
+
+A rolling range starts and ends mid-day. When the first or the last data point is more than 10
+minutes from midnight (on the report's clock), every page with per-day values and the Data
+Quality page carry a warning naming the short day(s) (`TherapyReport.partialDayWarning`,
+`DataSpan`).
+
+## Glucose
+
+- **CGM coverage** is the share of 5-minute slots with at least one reading, so it is correct for
+  both 1-minute and 5-minute sensors.
+- **AGP** is the 5/25/50/75/95 percentiles by time of day (60-minute buckets by default) on the
+  report's clock. It is drawn small on the Overview and at full size on its own page.
+- **Daily overlay** draws each day as its own line from 5-minute slot means
+  (`DailyGlucoseTrace`). A line breaks where readings are more than 20 minutes apart.
+- **Ranges by time of day** are the time in ranges at night (00–06), in the morning (06–12),
+  afternoon (12–18) and evening (18–24), all days overlaid (`TherapyReport.dayPeriods`, the same
+  parts of the day as LoopFollow). They are drawn as four stacked bars on the Glucose
+  Distribution page.
+- **GRI** always uses the fixed consensus thresholds, even when the report's own thresholds are
+  changed. On the grid the hypoglycemia component runs across and the hyperglycemia component
+  up; zones A–E are the triangles under 3 × hypo + 1.6 × hyper = 20, 40, 60, 80, 100, as in Trio
+  and LoopFollow. The dot is the report.
+- **Daily heatmap** has one calendar cell per day, colored by where that day's mean glucose falls
+  against the thresholds (consensus cut-offs by default): green in range (70–180), yellow high
+  (> 180–250), red very high (> 250), dark red for a day averaging below 70. The band is decided
+  on the average as printed (whole mg/dL, or mmol/L to one decimal), so a cell reading "180" or
+  "10.0" is always green. The value is printed in every cell, so the page never relies on color
+  alone. Days under 50% CGM coverage are marked `*`; days without data are grey.
+
+## Insulin
+
+- **What is counted:** total, basal (scheduled + temp), bolus split into manual, automatic (SMB)
+  and external, average daily dose, suspended time and basal record coverage.
+- **Programmed basal** is what the basal schedule passed in `ReportOptions.basalSchedule` would
+  have delivered. It is counted from the first to the last data point, like delivered basal, so a
+  period that starts before the data is not read as a shortfall. Without a schedule it is left
+  out.
+- **Delivered basal** is what was actually given: scheduled and temp basal, net of suspensions.
+  The report shows it as a share of total daily dose and as a share of programmed basal.
+- **The schedule is the current one.** None of the apps keep a history of profile changes.
+
+## Nutrition
+
+- Total carbs, entries, and the average per entry and per day.
+- Fat and protein per day, for those who log them.
+- Trio's fat-protein (FPU) carb equivalents are reported separately and excluded from the totals.
+- Only entries with carbs count as carb entries: a fat/protein-only meal (0 g) adds its fat and
+  protein but not to the entry count.
+
+## Per-day averages, not totals
+
+Reports show insulin and carbs as per-day averages (dose, basal, bolus, automatic bolus, boluses,
+carb grams, carb entries, suspended time), never period totals, so a week and three months read
+the same way. The totals stay available on `InsulinStatistics` / `CarbStatistics` and in the JSON
+export.
+
+## Therapy settings
+
+`TherapySettingsSnapshot` (passed as `ReportOptions.therapySettings`) holds carb ratios, ISF and
+glucose targets by time of day in mg/dL, plus groups of other settings the app formats in its own
+words. The Settings page prints all of them with the basal schedule: basal rates, carb ratios,
+ISF and targets as bars across the day, then the groups.
+
+They are the settings in force when the report is made: none of the apps keep a history of
+changes. Loop maps LoopKit's `TherapySettings`, Trio its stored settings files and preferences,
+LoopFollow the followed site's Nightscout profile.
+
+## Reading Nightscout
+
+Nightscout is read the way LoopFollow reads it:
+
+- The token goes as a query item, and responses are never taken from cache.
+- The profile is the one in force now (`profiles.json` filtered on `startDate`, falling back to
+  the newest record).
+- Pump suspensions are taken from Loop's "Suspend Pump" / "Resume Pump" treatments and from
+  Trio's "PumpSuspend" / "PumpResume" notes. One whose resume never reached the site ends at the
+  next temp basal.

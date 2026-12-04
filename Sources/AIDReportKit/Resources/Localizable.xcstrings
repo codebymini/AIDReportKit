@@ -18,11 +18,17 @@
     "%@ of programmed" : {
       "comment" : "Under delivered basal: delivered as a share of programmed basal"
     },
+    "%@ of total daily dose" : {
+      "comment" : "Under delivered basal: basal as a share of all insulin"
+    },
     "%@ per day" : {
       "comment" : "Under the basal rates: what the schedule delivers in a day"
     },
     "%lld D" : {
       "comment" : "Short range name: a number of days"
+    },
+    "%lld days of sensor glucose drawn over each other by time of day. The chart is in the PDF report." : {
+      "comment" : "Text export of the daily overlay page, which is a chart; the argument is the number of days"
     },
     "%lld h %lld min" : {
       "comment" : "Duration in hours and minutes",
@@ -56,17 +62,6 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld of %2$lld"
-          }
-        }
-      }
-    },
-    "**GRI %@ / 100 — zone %@**" : {
-      "comment" : "Markdown GRI headline; arguments are the score and zone letter",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "**GRI %1$@ / 100 — zone %2$@**"
           }
         }
       }
@@ -106,19 +101,17 @@
     "3 M" : {
       "comment" : "Short range name: three months"
     },
-    "3.0 × %@ + 1.6 × %@ = %@ (capped at 100)." : {
-      "comment" : "GRI formula with the computed components",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "3.0 × %1$@ + 1.6 × %2$@ = %3$@ (capped at 100)."
-          }
-        }
-      }
+    "AGP" : {
+      "comment" : "Export menu chart name: ambulatory glucose profile, glucose percentiles by time of day"
+    },
+    "AID Therapy Report" : {
+      "comment" : "Report title, at the top of every PDF page and of text exports"
     },
     "Afternoon" : {
       "comment" : "Part of the day: 12–18"
+    },
+    "Ambulatory Glucose Profile (AGP)" : {
+      "comment" : "Report section: glucose percentiles by time of day, all days overlaid"
     },
     "App" : {
       "comment" : "Report header label for the app name"
@@ -257,20 +250,14 @@
     "Carb ratios (g/U)" : {
       "comment" : "Settings table heading: grams of carbohydrate per unit"
     },
-    "Carbohydrates" : {
-      "comment" : "Report category and section heading"
-    },
     "Carbs" : {
-      "comment" : "Carbohydrates, short: report category heading and table column header"
+      "comment" : "Carbohydrates, short: table column header and chart series"
     },
     "Check" : {
       "comment" : "Table column header: data quality check"
     },
     "Coefficient of variation" : {
       "comment" : "Statistic label"
-    },
-    "Component" : {
-      "comment" : "Table column header: GRI component"
     },
     "Custom" : {
       "comment" : "Short range name: range picked by the user"
@@ -280,6 +267,12 @@
     },
     "D" : {
       "comment" : "Short range name: one day"
+    },
+    "Daily Glucose Overlay" : {
+      "comment" : "Report section: every day's glucose trace drawn over the others"
+    },
+    "Daily Overlay" : {
+      "comment" : "Export menu chart name: every day's glucose trace drawn over the others"
     },
     "Daily average (%@)" : {
       "comment" : "Table column header; the argument is the glucose unit"
@@ -338,6 +331,17 @@
     "Fat" : {
       "comment" : "Table column header: grams of fat"
     },
+    "Fat %@ and protein %@ per day, from the entries that logged them." : {
+      "comment" : "Fat and protein summary; arguments are grams per day",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Fat %1$@ and protein %2$@ per day, from the entries that logged them."
+          }
+        }
+      }
+    },
     "Fat/protein carb equivalents: %@ per day (not included in the averages above)." : {
       "comment" : "Note about Trio fat/protein units; the argument is grams per day"
     },
@@ -347,14 +351,14 @@
     "From" : {
       "comment" : "Table column header: time of day a setting starts"
     },
+    "From (%@)" : {
+      "comment" : "Table column header: the time of day a row starts at; the argument is the glucose unit of the other columns"
+    },
     "GMI" : {
       "comment" : "Statistic label: Glucose Management Indicator"
     },
     "GRI" : {
       "comment" : "Statistic label: Glycemia Risk Index"
-    },
-    "GRI uses fixed thresholds regardless of target range or display unit." : {
-      "comment" : "GRI explanation"
     },
     "Glucose" : {
       "comment" : "Report category heading"
@@ -371,17 +375,11 @@
     "Glucose Percentiles by Day" : {
       "comment" : "Report section: glucose percentiles for each day"
     },
-    "Glucose Report" : {
-      "comment" : "Report title, at the top of every PDF page and of text exports"
-    },
     "Glucose changed %@ mg/dL/min" : {
       "comment" : "Validation warning about a very fast glucose change"
     },
     "Glucose targets (%@)" : {
       "comment" : "Settings table heading: correction target ranges; the argument is the glucose unit"
-    },
-    "Glycemia Risk Index" : {
-      "comment" : "Report section: GRI score"
     },
     "Heatmap (by day)" : {
       "comment" : "Export menu chart name: calendar shaded by each day's average glucose"
@@ -400,17 +398,8 @@
         }
       }
     },
-    "High (>180–250 mg/dL)" : {
-      "comment" : "GRI band with its fixed thresholds"
-    },
     "Highest daily average" : {
       "comment" : "Heatmap statistic label"
-    },
-    "Hyperglycemia component" : {
-      "comment" : "GRI component label"
-    },
-    "Hypoglycemia component" : {
-      "comment" : "GRI component label"
     },
     "In range" : {
       "comment" : "Glucose band, short"
@@ -451,9 +440,6 @@
           }
         }
       }
-    },
-    "Low (54–<70 mg/dL)" : {
-      "comment" : "GRI band with its fixed thresholds"
     },
     "Low (<%@)" : {
       "comment" : "Heatmap band for a daily average below the low threshold; the argument is that threshold"
@@ -527,6 +513,9 @@
     "Notes" : {
       "comment" : "Count of informational validation notes"
     },
+    "Nutrition" : {
+      "comment" : "Report category and section heading: carbohydrates, fat and protein"
+    },
     "Other" : {
       "comment" : "Data source name for an unknown app"
     },
@@ -581,7 +570,7 @@
       "comment" : "Table column header: the name of a therapy setting"
     },
     "Settings" : {
-      "comment" : "Report section: targets, limits and the other therapy settings"
+      "comment" : "Report section: basal rates, carb ratios, insulin sensitivity, targets, limits and the other therapy settings"
     },
     "Settings in force when the report was made. Changes during the period are not shown." : {
       "comment" : "Note under the settings tables"
@@ -604,7 +593,7 @@
     "Synthetic data" : {
       "comment" : "Data source name for generated test data"
     },
-    "The app supplied no other settings." : {
+    "The app supplied no settings." : {
       "comment" : "Settings section when there is nothing to show"
     },
     "The first and last day are partial: data runs from %@ to %@, so those two days show less than a full day." : {
@@ -671,17 +660,11 @@
     "Very high (>%@)" : {
       "comment" : "Glucose band above the very-high threshold"
     },
-    "Very high (>250 mg/dL)" : {
-      "comment" : "GRI band with its fixed threshold"
-    },
     "Very low" : {
       "comment" : "Glucose band, short"
     },
     "Very low (<%@)" : {
       "comment" : "Glucose band below the very-low threshold; the argument is that threshold"
-    },
-    "Very low (<54 mg/dL)" : {
-      "comment" : "GRI band with its fixed threshold"
     },
     "W" : {
       "comment" : "Short range name: one week"

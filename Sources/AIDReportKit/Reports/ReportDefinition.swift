@@ -12,9 +12,10 @@ public enum ReportRange: Hashable, Codable, Sendable {
     public static let twoWeeks = ReportRange.lastDays(14)
     public static let month = ReportRange.lastDays(30)
     public static let threeMonths = ReportRange.lastDays(90)
-    /// The ranges offered in the export sheet: the same D / W / M / 3 M as Trio's statistics.
-    /// Other ranges (`.twoWeeks`, `.lastDays(n)`, `.custom`) remain valid in definitions and presets.
-    public static let presets: [ReportRange] = [.day, .week, .month, .threeMonths]
+    /// The ranges offered in the export sheet: Trio's D / W / M / 3 M, plus two weeks, the period
+    /// an ambulatory glucose profile is usually read over.
+    /// Other ranges (`.lastDays(n)`, `.custom`) remain valid in definitions and presets.
+    public static let presets: [ReportRange] = [.day, .week, .twoWeeks, .month, .threeMonths]
 
     /// The presets a host that keeps only `history` of data can honour (Loop's stores hold 7
     /// days). A longer range would average that data over days the host knows nothing about.
@@ -72,7 +73,8 @@ public enum ReportRange: Hashable, Codable, Sendable {
 public enum ReportSection: String, Codable, CaseIterable, Sendable, Identifiable {
     case overview
     case glucoseDistribution
-    case glycemiaRiskIndex
+    case ambulatoryGlucoseProfile
+    case glucoseDailyOverlay
     case glucosePercentileByDay
     case glucoseDistributionByDay
     case glucoseHeatmapByDay
@@ -93,7 +95,7 @@ public enum ReportSection: String, Codable, CaseIterable, Sendable, Identifiable
             switch self {
             case .summary: return String(localized: "Summary", bundle: .module, comment: "Report category heading: overview and data quality pages")
             case .glucose: return String(localized: "Glucose", bundle: .module, comment: "Report category heading")
-            case .carbs: return String(localized: "Carbs", bundle: .module, comment: "Carbohydrates, short: report category heading and table column header")
+            case .carbs: return String(localized: "Nutrition", bundle: .module, comment: "Report category and section heading: carbohydrates, fat and protein")
             case .insulin: return String(localized: "Insulin", bundle: .module, comment: "Report category and section heading")
             }
         }
@@ -110,7 +112,7 @@ public enum ReportSection: String, Codable, CaseIterable, Sendable, Identifiable
         switch self {
         case .overview, .dataQuality: return .summary
         case .glucoseDistribution, .glucoseDistributionByDay, .glucosePercentileByDay,
-             .glucoseHeatmapByDay, .glycemiaRiskIndex:
+             .glucoseHeatmapByDay, .glucoseDailyOverlay, .ambulatoryGlucoseProfile:
             return .glucose
         case .insulinTotalDailyDose, .therapySettings, .insulinBolusDistribution: return .insulin
         case .carbsTotals: return .carbs
@@ -118,15 +120,17 @@ public enum ReportSection: String, Codable, CaseIterable, Sendable, Identifiable
     }
 
     /// Short localized name for the export menu, where the category row above already says
-    /// "Glucose", "Carbs" or "Insulin". Matches the chart names in Trio's statistics.
+    /// "Glucose", "Nutrition" or "Insulin". Matches the chart names in Trio's statistics.
     public var menuTitle: String {
         switch self {
         case .overview:
             return String(localized: "Overview", bundle: .module, comment: "Report category and section heading")
         case .glucoseDistribution:
             return String(localized: "Distribution", bundle: .module, comment: "Export menu chart name: time in ranges")
-        case .glycemiaRiskIndex:
-            return String(localized: "Glycemia Risk Index", bundle: .module, comment: "Report section: GRI score")
+        case .ambulatoryGlucoseProfile:
+            return String(localized: "AGP", bundle: .module, comment: "Export menu chart name: ambulatory glucose profile, glucose percentiles by time of day")
+        case .glucoseDailyOverlay:
+            return String(localized: "Daily Overlay", bundle: .module, comment: "Export menu chart name: every day's glucose trace drawn over the others")
         case .glucosePercentileByDay:
             return String(localized: "Percentile (by day)", bundle: .module, comment: "Export menu chart name: glucose percentiles for each day")
         case .glucoseDistributionByDay:
@@ -138,7 +142,7 @@ public enum ReportSection: String, Codable, CaseIterable, Sendable, Identifiable
         case .insulinTotalDailyDose:
             return String(localized: "Insulin", bundle: .module, comment: "Report category and section heading")
         case .therapySettings:
-            return String(localized: "Settings", bundle: .module, comment: "Report section: targets, limits and the other therapy settings")
+            return String(localized: "Settings", bundle: .module, comment: "Report section: basal rates, carb ratios, insulin sensitivity, targets, limits and the other therapy settings")
         case .insulinBolusDistribution:
             return String(localized: "Bolus Distribution", bundle: .module, comment: "Report section: manual vs automatic vs external boluses")
         case .dataQuality:
@@ -159,16 +163,18 @@ public enum ReportSection: String, Codable, CaseIterable, Sendable, Identifiable
             return String(localized: "Glucose Percentiles by Day", bundle: .module, comment: "Report section: glucose percentiles for each day")
         case .glucoseHeatmapByDay:
             return String(localized: "Average Glucose by Day", bundle: .module, comment: "Report section: calendar shaded by each day's average glucose")
-        case .glycemiaRiskIndex:
-            return String(localized: "Glycemia Risk Index", bundle: .module, comment: "Report section: GRI score")
+        case .ambulatoryGlucoseProfile:
+            return String(localized: "Ambulatory Glucose Profile (AGP)", bundle: .module, comment: "Report section: glucose percentiles by time of day, all days overlaid")
+        case .glucoseDailyOverlay:
+            return String(localized: "Daily Glucose Overlay", bundle: .module, comment: "Report section: every day's glucose trace drawn over the others")
         case .insulinTotalDailyDose:
             return String(localized: "Insulin", bundle: .module, comment: "Report category and section heading")
         case .therapySettings:
-            return String(localized: "Settings", bundle: .module, comment: "Report section: targets, limits and the other therapy settings")
+            return String(localized: "Settings", bundle: .module, comment: "Report section: basal rates, carb ratios, insulin sensitivity, targets, limits and the other therapy settings")
         case .insulinBolusDistribution:
             return String(localized: "Bolus Distribution", bundle: .module, comment: "Report section: manual vs automatic vs external boluses")
         case .carbsTotals:
-            return String(localized: "Carbohydrates", bundle: .module, comment: "Report category and section heading")
+            return String(localized: "Nutrition", bundle: .module, comment: "Report category and section heading: carbohydrates, fat and protein")
         case .dataQuality:
             return String(localized: "Data Quality", bundle: .module, comment: "Report section: coverage and validation issues")
         }
@@ -192,7 +198,7 @@ public enum ReportSection: String, Codable, CaseIterable, Sendable, Identifiable
         case .glucosePercentileByDay, .glucoseDistributionByDay, .glucoseHeatmapByDay,
              .carbsTotals, .insulinTotalDailyDose, .insulinBolusDistribution:
             return true
-        case .overview, .glucoseDistribution, .glycemiaRiskIndex, .therapySettings, .dataQuality:
+        case .overview, .glucoseDistribution, .ambulatoryGlucoseProfile, .glucoseDailyOverlay, .therapySettings, .dataQuality:
             return false
         }
     }
@@ -206,8 +212,8 @@ public struct ReportDefinition: Hashable, Codable, Sendable {
     public var sections: [ReportSection]
 
     public static let defaultSections: [ReportSection] = [
-        .overview, .glucoseDistribution, .glycemiaRiskIndex,
-        .carbsTotals, .insulinTotalDailyDose, .dataQuality,
+        .overview, .glucoseDistribution, .ambulatoryGlucoseProfile, .glucoseDailyOverlay,
+        .carbsTotals, .insulinTotalDailyDose, .therapySettings, .dataQuality,
     ]
 
     public static let standard = ReportDefinition()
@@ -223,7 +229,8 @@ public struct ReportDefinition: Hashable, Codable, Sendable {
     }
 
     /// Skips sections this version does not know, so saved presets keep loading after a section
-    /// is removed (the AGP page, `glucosePercentileByTime`) or one from a newer version appears.
+    /// is removed (the GRI page, `glycemiaRiskIndex`, now part of the overview) or one from a
+    /// newer version appears.
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         name = try container.decode(String.self, forKey: .name)

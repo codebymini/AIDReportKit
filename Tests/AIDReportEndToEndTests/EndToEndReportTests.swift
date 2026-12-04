@@ -447,7 +447,7 @@ final class EndToEndReportTests: XCTestCase {
     func testMarkdownShowsTheComputedNumbers() async throws {
         let markdown = MarkdownReportRenderer().render(try await goldenReport())
         for expected in [
-            "# Glucose Report",
+            "# AID Therapy Report",
             // Overview
             "| Time in range | 37.5% (Below 25.0% · above 37.5%) |",
             "| GRI | 100.0 (Zone E) |",
@@ -455,7 +455,7 @@ final class EndToEndReportTests: XCTestCase {
             "| eA1c | 6.7% (49 mmol/mol) |",
             "| Total daily dose | 37.3 U |",
             "| Programmed basal per day | 24.0 U (Basal schedule) |",
-            "| Delivered basal per day | 24.0 U (100% of programmed) |",
+            "| Delivered basal per day | 24.0 U (64% of total daily dose · 100% of programmed) |",
             // Glucose distribution
             "| Mean | 145 mg/dL |",
             "| GMI | 6.8% |",
@@ -468,6 +468,7 @@ final class EndToEndReportTests: XCTestCase {
             "| 2026-01-01 | 46.5 U | 24.5 U | 22.0 U | 2.0 U |",
             "| 2026-01-01 | 180 g | 3 | 10 g | 20 g |",
             "Average 115 g per day in 2.0 entries per day (average 58 g per entry, largest 80 g).",
+            "Fat 5 g and protein 10 g per day, from the entries that logged them.",
             "Fat/protein carb equivalents: 8 g per day",
             "| Manual | 11.0 U | 83% |",
             "| Automatic (SMB) | 1.2 U | 9% |",
@@ -484,10 +485,10 @@ final class EndToEndReportTests: XCTestCase {
         XCTAssertEqual(ReportSection.Category.allCases, [.summary, .glucose, .carbs, .insulin])
         XCTAssertEqual(ReportSection.Category.summary.sections, [.overview, .dataQuality])
         XCTAssertEqual(ReportSection.Category.glucose.sections.map(\.menuTitle),
-                       ["Distribution", "Glycemia Risk Index", "Percentile (by day)", "Distribution (by day)", "Heatmap (by day)"])
+                       ["Distribution", "AGP", "Daily Overlay", "Percentile (by day)", "Distribution (by day)", "Heatmap (by day)"])
         XCTAssertEqual(ReportSection.Category.carbs.sections.map(\.menuTitle), ["Total Meals"])
         XCTAssertEqual(ReportSection.Category.insulin.sections.map(\.menuTitle), ["Insulin", "Settings", "Bolus Distribution"])
-        XCTAssertFalse(ReportDefinition.defaultSections.contains(.therapySettings), "the Settings page is optional")
+        XCTAssertTrue(ReportDefinition.defaultSections.contains(.therapySettings), "every setting is on one page, printed by default")
 
         // Pages: overview first, the charts in menu order, data quality last.
         let charts = [ReportSection.Category.glucose, .carbs, .insulin].flatMap(\.sections)
@@ -545,11 +546,10 @@ final class EndToEndReportTests: XCTestCase {
     }
 
     func testShortRangeNames() {
-        // The export sheet offers Trio's ranges; a month is the default.
-        XCTAssertEqual(ReportRange.presets.map(\.shortName), ["D", "W", "M", "3 M"])
+        // The export sheet offers Trio's ranges and two weeks; a month is the default.
+        XCTAssertEqual(ReportRange.presets.map(\.shortName), ["D", "W", "2 W", "M", "3 M"])
         XCTAssertEqual(ReportDefinition.standard.range, .month)
-        XCTAssertEqual(ReportRange.twoWeeks.shortName, "2 W") // still valid in saved presets
-        XCTAssertEqual(ReportRange.lastDays(10).shortName, "10 D")
+                XCTAssertEqual(ReportRange.lastDays(10).shortName, "10 D")
     }
 
     func testMmolDisplayConvertsOnlyAtTheEdge() {
@@ -608,18 +608,25 @@ final class EndToEndReportTests: XCTestCase {
         }
         let overview = try text(.overview)
         XCTAssertFalse(overview.contains("Golden"), "a preset's name is not printed")
-        for expected in ["Glucose Report", "Time in range", "37.5%", "Below 25.0% · above 37.5%", "GRI", "100.0", "Zone E", "CV / SD", "54.8% / 79 mg/dL",
+        for expected in ["AID Therapy Report", "Time in range", "37.5%", "Below 25.0% · above 37.5%", "GRI", "100.0", "Zone E", "CV / SD", "54.8% / 79 mg/dL",
                          "eA1c", "6.7%", "49 mmol/mol", "Total daily dose", "37.3 U", "Programmed basal per day", "Delivered basal per day",
-                         "24.0 U", "100% of programmed", "Dexcom G7", "Page 1 of \(ReportSection.allCases.count)"] {
+                         "24.0 U", "64% of total daily dose · 100% of programmed", "Glycemia Risk Index", "Zone A (0–20)", "Zone E (>80–100)",
+                         "Hypoglycemia component (%)", "Hyperglycemia component (%)", "Dexcom G7", "Page 1 of \(ReportSection.allCases.count)"] {
             XCTAssertTrue(overview.contains(expected), "Overview page is missing: \(expected)")
         }
         let distribution = try text(.glucoseDistribution)
         for expected in ["In range (70–180)", "37.5%", "Tight range (70–140)", "By time of day", "Night", "00–06", "Morning", "Afternoon", "Evening", "18–24", "50%"] {
             XCTAssertTrue(distribution.contains(expected), "Distribution page is missing: \(expected)")
         }
-        let gri = try text(.glycemiaRiskIndex)
-        for expected in ["22.5", "25.0", "107.5", "Zone E", "Zone A (0–20)", "Zone E (>80–100)", "Hypoglycemia component (%)", "Hyperglycemia component (%)"] {
-            XCTAssertTrue(gri.contains(expected), "GRI page is missing: \(expected)")
+        XCTAssertFalse(overview.contains("107.5"), "the GRI sum is not printed")
+        let overlay = try text(.glucoseDailyOverlay)
+        for expected in ["Daily Glucose Overlay", "each day in its own color", "2 days in all", "01-01", "01-02"] {
+            XCTAssertTrue(overlay.contains(expected), "Overlay page is missing: \(expected)")
+        }
+        XCTAssertFalse(overlay.contains("Median"), "the overlay shows the days alone")
+        let agp = try text(.ambulatoryGlucoseProfile)
+        for expected in ["Ambulatory Glucose Profile (AGP)", "Median", "25–75%", "5–95%"] {
+            XCTAssertTrue(agp.contains(expected), "AGP page is missing: \(expected)")
         }
         let heatmap = try text(.glucoseHeatmapByDay)
         for expected in ["Average Glucose by Day", "2 of 2", "150 mg/dL", "2026-01-01", "140 mg/dL", "2026-01-02", "Thu", "Fri", "No data", "In range (70–180)", "High (>180–250)", "Very high (>250)"] {
@@ -628,7 +635,14 @@ final class EndToEndReportTests: XCTestCase {
         let dose = try text(.insulinTotalDailyDose)
         XCTAssertTrue(dose.contains("37.3 U"))
         XCTAssertTrue(dose.contains("30 min")) // 1 h suspended over two days
-        XCTAssertTrue(try text(.carbsTotals).contains("57 g") || (try text(.carbsTotals).contains("58 g"))) // 57.5 average per entry
+        XCTAssertTrue(dose.contains("64% of total daily dose") && dose.contains("100% of programmed"), "the basal share stands under delivered basal")
+        XCTAssertFalse(dose.contains("Basal share"))
+        let nutrition = try text(.carbsTotals)
+        XCTAssertTrue(nutrition.contains("57 g") || nutrition.contains("58 g")) // 57.5 average per entry
+        // 10 g fat and 20 g protein over two days, each with its own number and its own bars.
+        for expected in ["Nutrition", "Carbs per day", "Fat per day", "5 g", "Protein per day", "10 g", "Grams per day: carbohydrates, fat and protein."] {
+            XCTAssertTrue(nutrition.contains(expected), "Nutrition page is missing: \(expected)")
+        }
     }
     #endif
 }

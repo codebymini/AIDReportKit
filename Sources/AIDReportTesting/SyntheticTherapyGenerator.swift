@@ -76,7 +76,9 @@ public struct SyntheticTherapyGenerator: Sendable {
                 let jitter = Double(Int.random(in: -30 ... 30, using: &rng)) * 60
                 let date = start.addingTimeInterval(Double(day) * 86400 + Double(meal.minuteOfDay) * 60 + jitter)
                 let grams = Double.random(in: meal.grams, using: &rng).rounded()
-                carbs.append(CarbIntake(date: date, grams: grams, absorptionTime: 3 * 3600, sourceID: "syn-carb-\(day)-\(index)"))
+                // Fat and protein in fixed proportion to the carbs, as someone who logs all three would enter.
+                carbs.append(CarbIntake(date: date, grams: grams, absorptionTime: 3 * 3600, fatGrams: (grams * 0.35).rounded(),
+                                        proteinGrams: (grams * 0.45).rounded(), sourceID: "syn-carb-\(day)-\(index)"))
                 insulin.append(.bolus(at: date, units: (grams / carbRatio * 20).rounded() / 20, sourceID: "syn-bolus-\(day)-\(index)"))
             }
         }
