@@ -144,9 +144,16 @@ final class PDFReportExporterTests: XCTestCase {
         XCTAssertTrue(squeezed[2].contains(warning), "total daily dose")
         XCTAssertTrue(squeezed[3].contains(warning), "data quality")
         // The data is on UTC. Whatever clock this machine keeps, the first bar is 2 January and
-        // the header names the report's time zone.
-        XCTAssertTrue(pages[2].contains("2 Jan"), "day axis should be labelled on the report's clock")
-        XCTAssertFalse(pages[2].contains("1 Jan"))
+        // the header names the report's time zone. The label follows the machine's locale
+        // ("2 Jan" or "Jan 2"), so it is formatted here the way the axis formats it.
+        let axisFormat = Date.FormatStyle(date: .omitted, time: .omitted, calendar: report.dayCalendar, timeZone: report.source.timeZone)
+            .day()
+            .month(.abbreviated)
+        let secondOfJanuary = report.dayCalendar.startOfDay(for: interval.start)
+        let firstOfJanuary = secondOfJanuary.addingTimeInterval(-86400)
+        XCTAssertEqual(report.dayCalendar.component(.day, from: secondOfJanuary), 2)
+        XCTAssertTrue(pages[2].contains(secondOfJanuary.formatted(axisFormat)), "day axis should be labelled on the report's clock")
+        XCTAssertFalse(pages[2].contains(firstOfJanuary.formatted(axisFormat)))
         XCTAssertTrue(pages[2].contains("Generated 2026-01-09 14:53 (GMT)"))
         #endif
     }
