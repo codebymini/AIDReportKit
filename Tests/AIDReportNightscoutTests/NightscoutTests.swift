@@ -9,6 +9,11 @@ private func fixture(_ name: String) throws -> Data {
     return try Data(contentsOf: url)
 }
 
+/// `XCTUnwrap` for a value that was awaited.
+private func XCTUnwrapAsync<T>(_ value: T?, file: StaticString = #filePath, line: UInt = #line) throws -> T {
+    try XCTUnwrap(value, file: file, line: line)
+}
+
 private actor RequestLog {
     var requests: [URLRequest] = []
     func append(_ request: URLRequest) { requests.append(request) }
@@ -183,6 +188,46 @@ final class NightscoutDataSourceTests: XCTestCase {
         } catch {
             XCTFail("Unexpected error \(error)")
         }
+    }
+
+    func testBasalScheduleHistoryFromProfileRecords() async throws {
+        // Three profile records, newest first as Nightscout returns them: 0.5 U/h, raised to
+        // 1.0 U/h on 5 January, uploaded again unchanged on 8 January. One record has no basal.
+        func record(_ start: String, _ rate: Double?) -> [String: Any] {
+            var store: [String: Any] = ["timezone": "UTC"]
+            if let rate { store["basal"] = [["time": "00:00", "value": rate, "timeAsSeconds": 0]] }
+            return ["startDate": start, "defaultProfile": "Default", "store": ["Default": store]]
+        }
+        let body = try JSONSerialization.data(withJSONObject: [
+            record("2026-01-08T00:00:00.000Z", 1.0), record("2026-01-06T00:00:00.000Z", nil),
+            record("2026-01-05T00:00:00.000Z", 1.0), record("2025-12-01T00:00:00.000Z", 0.5),
+        ])
+        let log = RequestLog()
+        let site = NightscoutTherapyDataSource(
+            configuration: NightscoutConfiguration(baseURL: URL(string: "https://ns.example.test")!),
+            transport: { request in
+                await log.append(request)
+                return (body, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+            }
+        )
+        let interval = DateInterval(start: t0, duration: 10 * 86400)
+        let history = try await XCTUnwrapAsync(await site.basalScheduleHistory(in: interval))
+
+        let requests = await log.requests
+        XCTAssertEqual(requests.map { $0.url?.path }, ["/api/v1/profiles.json"])
+        XCTAssertEqual(query(requests[0])["find[startDate][$lte]"], "2026-01-11T00:00:00.000Z", "no record from after the period")
+        XCTAssertEqual(query(requests[0])["count"], "200")
+
+        XCTAssertEqual(history.entries.map(\.start), [t0 - 31 * 86400, t0 + 4 * 86400])
+        XCTAssertEqual(history.entries.map { $0.schedule.dailyTotal }, [12, 24])
+        XCTAssertEqual(history.changes(in: interval), [t0 + 4 * 86400])
+        XCTAssertTrue(history.isKnown(at: interval.start))
+        // Four days at 0.5 U/h, six at 1.0 U/h.
+        XCTAssertEqual(history.doses(in: interval).reduce(0) { $0 + $1.units }, 4 * 12 + 6 * 24, accuracy: 1e-9)
+
+        XCTAssertNil(try NightscoutParser.basalScheduleHistory(fromProfiles: Data("[]".utf8)))
+        // The single undated record older sites return gives no history.
+        XCTAssertNil(try NightscoutParser.basalScheduleHistory(fromProfiles: Data(#"[{"defaultProfile":"Default","store":{"Default":{"basal":[{"time":"00:00","value":1}]}}}]"#.utf8)))
     }
 
     func testProfileRequestAsksForTheProfileInForceNow() async throws {

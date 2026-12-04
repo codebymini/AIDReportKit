@@ -126,6 +126,21 @@ public final class NightscoutTherapyDataSource: TherapyDataSource {
         )
     }
 
+    /// The site's basal schedules over `interval`: the one in force when it starts and every
+    /// change since, from the profile records Loop and Trio upload when settings change. Pass it
+    /// as `ReportOptions.basalScheduleHistory`, so days before a change are counted with the
+    /// schedule in force then. `nil` when the site has no dated profile records.
+    ///
+    /// At most `maximumRecords` records are read, newest first; when a period holds more changes
+    /// than that, the earliest one read is used for the time before it and the report says so.
+    public func basalScheduleHistory(in interval: DateInterval, profileName: String? = nil, maximumRecords: Int = 200) async throws -> BasalScheduleHistory? {
+        let data = try await get("api/v1/profiles.json", query: [
+            ("find[startDate][$lte]", NightscoutParser.iso8601(interval.end)),
+            ("count", String(max(1, maximumRecords))),
+        ])
+        return try NightscoutParser.basalScheduleHistory(fromProfiles: data, profileName: profileName)
+    }
+
     /// The newest profile record that has already started, asked for the way LoopFollow asks
     /// (`profiles.json` with a `startDate` filter), so a profile dated in the future is not taken
     /// for the current one. A site that does not answer that query is asked for its newest record.

@@ -24,7 +24,7 @@ public struct GlucoseThresholds: Hashable, Codable, Sendable {
     public static let consensus = GlucoseThresholds()
 }
 
-/// Fractions (0...1) of sensor readings in each band. The five main bands sum to 1.
+/// Fractions (0...1) of the time with sensor glucose in each band. The five main bands sum to 1.
 public struct TimeInRanges: Hashable, Codable, Sendable {
     /// `< veryLow`
     public var veryLow: Double
@@ -111,7 +111,11 @@ public struct GlycemiaRiskIndex: Hashable, Codable, Sendable {
 }
 
 /// Summary statistics for sensor glucose over an interval. All values in mg/dL.
+///
+/// Everything but `readingCount` and `coverage` is computed from one value per `slotDuration`
+/// of time (see `GlucoseSlots`), so a faster sensor or a second uploader does not weigh more.
 public struct GlucoseStatistics: Hashable, Codable, Sendable {
+    /// Sensor readings in the interval, as delivered.
     public var readingCount: Int
     public var mean: Double
     /// Sample standard deviation (n − 1).
@@ -142,7 +146,7 @@ public struct GlucoseStatistics: Hashable, Codable, Sendable {
         slotDuration: TimeInterval = 300
     ) -> GlucoseStatistics? {
         let sensor = readings.filter { $0.kind == .sensor && interval.containsHalfOpen($0.date) }
-        let values = sensor.map(\.mgdL)
+        let values = GlucoseSlots.slots(sensor, duration: slotDuration).map(\.mgdL)
         guard let percentiles = Percentiles(values: values), let minimum = values.min(), let maximum = values.max() else {
             return nil
         }
@@ -151,7 +155,7 @@ public struct GlucoseStatistics: Hashable, Codable, Sendable {
         let variance = values.count > 1 ? values.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / (n - 1) : 0
         let sd = variance.squareRoot()
         return GlucoseStatistics(
-            readingCount: values.count,
+            readingCount: sensor.count,
             mean: mean,
             standardDeviation: sd,
             coefficientOfVariation: mean > 0 ? sd / mean : 0,

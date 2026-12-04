@@ -15,6 +15,45 @@ final class ValidationTests: XCTestCase {
         XCTAssertFalse(report.issues(withCode: .glucoseLikelyMmolL).isEmpty)
     }
 
+    func testStrayMmolValuesAmongMgdLAreErrorsAndLeftOut() throws {
+        // An uploader sent three values unconverted: 8.3, 8.5, 8.4 mmol/L in a run of 150 mg/dL.
+        // Read as mg/dL they would be a quarter of an hour of severe lows that never happened.
+        let values: [Double] = [150, 151, 152, 8.3, 8.5, 8.4, 153, 152]
+        let data = dataset(glucose: readings(values))
+        let stray = DatasetValidator().validate(data, now: now).issues(withCode: .glucoseLikelyMmolL)
+        XCTAssertEqual(stray.count, 3)
+        XCTAssertEqual(stray.map(\.severity), [.error, .error, .error])
+        XCTAssertEqual(stray.map(\.date), [t0 + 900, t0 + 1200, t0 + 1500])
+        XCTAssertTrue(try XCTUnwrap(stray.first).message.contains("8.3"))
+
+        let report = ReportBuilder().build(.standard, from: data, now: now)
+        XCTAssertTrue(report.validation.hasErrors)
+        let stats = try XCTUnwrap(report.summary.glucose)
+        XCTAssertEqual(stats.readingCount, 5)
+        XCTAssertEqual(stats.timeInRanges.veryLow, 0)
+        XCTAssertEqual(stats.minimum, 150)
+    }
+
+    func testRealLowsAreNeverTakenForMmol() throws {
+        // A fall a sensor can report, down to 34 mg/dL and back: below what a Dexcom shows, but
+        // every step is one glucose can take. Leaving it out would hide a severe low.
+        let fall: [Double] = [82, 66, 52, 41, 36, 34, 38, 47, 60]
+        let data = dataset(glucose: readings(fall))
+        XCTAssertTrue(DatasetValidator().validate(data, now: now).issues(withCode: .glucoseLikelyMmolL).isEmpty)
+        let stats = try XCTUnwrap(ReportBuilder().build(.standard, from: data, now: now).summary.glucose)
+        XCTAssertEqual(stats.readingCount, 9)
+        XCTAssertEqual(stats.minimum, 34)
+        XCTAssertEqual(stats.timeInRanges.veryLow, 6.0 / 9, accuracy: 1e-9) // 52 down to 34 and back up to 47
+
+        // A low value with nothing near it to judge it by is kept as well.
+        let alone = dataset(glucose: [GlucoseReading(date: t0, mgdL: 120), GlucoseReading(date: t0 + 2 * hour, mgdL: 30), GlucoseReading(date: t0 + 4 * hour, mgdL: 120)])
+        XCTAssertTrue(DatasetValidator().validate(alone, now: now).issues(withCode: .glucoseLikelyMmolL).isEmpty)
+        // And a value that is impossible in either unit is not called mmol/L: 22 would be 396 mg/dL.
+        let neither = dataset(glucose: readings([150, 150, 22, 150, 150]))
+        XCTAssertTrue(DatasetValidator().validate(neither, now: now).issues(withCode: .glucoseLikelyMmolL).isEmpty)
+        XCTAssertFalse(DatasetValidator().validate(neither, now: now).issues(withCode: .glucoseRateOfChange).isEmpty)
+    }
+
     func testImplausibleGlucose() {
         XCTAssertTrue(codes(dataset(glucose: readings([120, 900, 130]))).contains(.glucoseImplausibleValue))
     }

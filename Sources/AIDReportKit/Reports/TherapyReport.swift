@@ -4,7 +4,9 @@ import Foundation
 public struct TherapyReport: Hashable, Codable, Sendable {
     /// 2: `dayPeriods` and `settings` added.
     /// 3: `dailyTraces` added; the `glycemiaRiskIndex` section is gone (GRI is on the overview).
-    public static let currentSchemaVersion = 3
+    /// 4: glucose statistics weigh time (five-minute slots), per-day insulin and carb averages
+    ///    divide by `daysWithData`; `minimumGlucoseCoverage` and `basalScheduleSource` added.
+    public static let currentSchemaVersion = 4
 
     public var schemaVersion: Int
     public var definition: ReportDefinition
@@ -27,6 +29,10 @@ public struct TherapyReport: Hashable, Codable, Sendable {
     /// Basal rates, carb ratios, ISF, targets and other settings in force when the report was
     /// made; `nil` when the app supplied none.
     public var settings: TherapySettingsSnapshot?
+    /// CGM coverage below this (a fraction; 0.70 by consensus) puts a warning on the glucose pages.
+    public var minimumGlucoseCoverage: Double
+    /// Which basal schedule programmed basal and filled basal gaps rest on.
+    public var basalScheduleSource: BasalScheduleSource
 
     public var displayUnit: GlucoseUnit { source.displayUnit }
 
@@ -43,6 +49,19 @@ public struct TherapyReport: Hashable, Codable, Sendable {
     }
 }
 
+/// Where the basal schedule behind programmed basal and filled basal gaps comes from.
+public enum BasalScheduleSource: Hashable, Codable, Sendable {
+    /// The app supplied no schedule: no programmed basal, no gaps filled.
+    case none
+    /// One schedule, the one in force when the report was made, used for the whole period.
+    /// Wrong for the days before it was last changed.
+    case current
+    /// The schedule in force at each time. `changes` are the times it changed inside the
+    /// period; `knownFromStart` is `false` when the earliest known schedule starts inside the
+    /// period and is assumed for the time before it.
+    case history(changes: [Date], knownFromStart: Bool)
+}
+
 public struct ReportOptions: Sendable {
     public var thresholds: GlucoseThresholds
     public var validation: ValidationConfiguration
@@ -51,6 +70,10 @@ public struct ReportOptions: Sendable {
     /// Fills basal gaps (needed for Trio and Nightscout, which only record temp basals) and is
     /// the programmed basal reports compare delivered basal with.
     public var basalSchedule: BasalSchedule?
+    /// The basal schedule over time, when the host knows it (Nightscout keeps every profile
+    /// record). Used instead of `basalSchedule` for filling gaps and for programmed basal, so
+    /// days before a schedule change are counted with the schedule in force then.
+    public var basalScheduleHistory: BasalScheduleHistory?
     /// Carb ratios, ISF, targets and other settings printed on the Settings page.
     /// The basal schedule above is shown with them.
     public var therapySettings: TherapySettingsSnapshot?
@@ -62,6 +85,7 @@ public struct ReportOptions: Sendable {
         validation: ValidationConfiguration = ValidationConfiguration(),
         additionalRules: [any ValidationRule] = [],
         basalSchedule: BasalSchedule? = nil,
+        basalScheduleHistory: BasalScheduleHistory? = nil,
         therapySettings: TherapySettingsSnapshot? = nil,
         agpBucketMinutes: Int = 60,
         metadata: ReportMetadata = ReportMetadata()
@@ -70,6 +94,7 @@ public struct ReportOptions: Sendable {
         self.validation = validation
         self.additionalRules = additionalRules
         self.basalSchedule = basalSchedule
+        self.basalScheduleHistory = basalScheduleHistory
         self.therapySettings = therapySettings
         self.agpBucketMinutes = agpBucketMinutes
         self.metadata = metadata
@@ -79,7 +104,7 @@ public struct ReportOptions: Sendable {
     var reportedSettings: TherapySettingsSnapshot? {
         var settings = therapySettings ?? TherapySettingsSnapshot()
         if settings.basalSchedule == nil {
-            settings.basalSchedule = basalSchedule
+            settings.basalSchedule = basalSchedule ?? basalScheduleHistory?.current
         }
         return settings.isEmpty ? nil : settings
     }
@@ -99,13 +124,16 @@ public struct ReportBuilder: Sendable {
             configuration: options.validation
         )
         var validation = validator.validate(raw, now: now)
-        if options.basalSchedule != nil {
+        if options.basalSchedule != nil || options.basalScheduleHistory != nil {
             // Gaps are filled from the schedule, so low raw coverage no longer skews totals.
             validation.issues.removeAll { $0.code == .insulinLowBasalCoverage }
         }
 
-        var clean = DatasetSanitizer(configuration: options.validation, basalSchedule: options.basalSchedule)
-            .sanitize(raw, now: now)
+        var clean = DatasetSanitizer(
+            configuration: options.validation,
+            basalSchedule: options.basalSchedule,
+            basalScheduleHistory: options.basalScheduleHistory
+        ).sanitize(raw, now: now)
         // Time that has not happened yet is not missing data: statistics run up to `now`.
         if raw.interval.end > now, now > raw.interval.start {
             clean = clean.restricted(to: DateInterval(start: raw.interval.start, end: now))
@@ -114,8 +142,15 @@ public struct ReportBuilder: Sendable {
             thresholds: options.thresholds,
             timeZone: raw.source.timeZone,
             agpBucketMinutes: options.agpBucketMinutes,
-            basalSchedule: options.basalSchedule
+            basalSchedule: options.basalSchedule,
+            basalScheduleHistory: options.basalScheduleHistory
         )
+        let scheduleSource: BasalScheduleSource
+        if let history = options.basalScheduleHistory {
+            scheduleSource = .history(changes: history.changes(in: raw.interval), knownFromStart: history.isKnown(at: raw.interval.start))
+        } else {
+            scheduleSource = options.basalSchedule == nil ? .none : .current
+        }
 
         return TherapyReport(
             schemaVersion: TherapyReport.currentSchemaVersion,
@@ -132,7 +167,9 @@ public struct ReportBuilder: Sendable {
             dailyTraces: aggregator.dailyTraces(clean),
             validation: validation,
             dataSpan: clean.dataSpan,
-            settings: options.reportedSettings
+            settings: options.reportedSettings,
+            minimumGlucoseCoverage: options.validation.minimumGlucoseCoverage,
+            basalScheduleSource: scheduleSource
         )
     }
 }
