@@ -75,12 +75,15 @@ final class EndToEndReportTests: XCTestCase {
         XCTAssertEqual(i.basalFraction, basal / (basal + bolusTotal), accuracy: accuracy, file: file, line: line)
     }
 
-    private func assertCarbs(_ c: CarbStatistics, fatProteinEquivalent: Double = 15, file: StaticString = #filePath, line: UInt = #line) {
+    /// - Parameter days: The days with entries, which per-day averages divide by.
+    private func assertCarbs(_ c: CarbStatistics, fatProteinEquivalent: Double = 15, days: Double = 2, file: StaticString = #filePath, line: UInt = #line) {
+
         XCTAssertEqual(c.totalGrams, 230, accuracy: accuracy, file: file, line: line)
         XCTAssertEqual(c.entryCount, 4, file: file, line: line)
         XCTAssertEqual(c.averagePerEntry, 57.5, accuracy: accuracy, file: file, line: line)
         XCTAssertEqual(c.largestEntry, 80, file: file, line: line)
-        XCTAssertEqual(c.averageDailyGrams, 115, accuracy: accuracy, file: file, line: line)
+        XCTAssertEqual(c.daysWithData, days, accuracy: accuracy, file: file, line: line)
+        XCTAssertEqual(c.averageDailyGrams, 230 / days, accuracy: accuracy, file: file, line: line)
         XCTAssertEqual(c.fatProteinEquivalentGrams, fatProteinEquivalent, accuracy: accuracy, file: file, line: line)
     }
 
@@ -401,7 +404,9 @@ final class EndToEndReportTests: XCTestCase {
 
         // The totals do not depend on the clock…
         try assertGlucose(report.summary.glucose)
-        assertCarbs(report.summary.carbs)
+        // On the looper's clock the period ends with one hour of a third day, which has no carb
+        // entries: the averages rest on the 23 + 24 hours of the two days that do.
+        assertCarbs(report.summary.carbs, days: 47.0 / 24)
         // …but days, times of day and printed times are the looper's.
         XCTAssertEqual(report.source.timeZone, stockholm)
         let dayLengths: [TimeInterval] = report.daily.map { $0.interval.duration }

@@ -66,6 +66,9 @@
         }
       }
     },
+    "**Note:** %@" : {
+      "comment" : "Markdown note line; the argument is a sentence about what the numbers rest on"
+    },
     "**Warning:** %@" : {
       "comment" : "Markdown warning line; the argument is the warning sentence"
     },
@@ -253,6 +256,17 @@
     "Carbs" : {
       "comment" : "Carbohydrates, short: table column header and chart series"
     },
+    "Carbs, fat and protein per day are averaged over the days with entries: %@ of %@ days in the period." : {
+      "comment" : "Note on the nutrition page; arguments are the number of days with carb entries and the number of days in the report",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Carbs, fat and protein per day are averaged over the days with entries: %1$@ of %2$@ days in the period."
+          }
+        }
+      }
+    },
     "Check" : {
       "comment" : "Table column header: data quality check"
     },
@@ -418,6 +432,17 @@
     "Insulin" : {
       "comment" : "Report category and section heading"
     },
+    "Insulin per day is averaged over the days with insulin records: %@ of %@ days in the period." : {
+      "comment" : "Note on insulin pages; arguments are the number of days with insulin data and the number of days in the report",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Insulin per day is averaged over the days with insulin records: %1$@ of %2$@ days in the period."
+          }
+        }
+      }
+    },
     "Insulin sensitivity (%@ per U)" : {
       "comment" : "Settings table heading: how far one unit lowers glucose; the argument is the glucose unit"
     },
@@ -518,6 +543,17 @@
     },
     "Other" : {
       "comment" : "Data source name for an unknown app"
+    },
+    "Over %@ of %@ days" : {
+      "comment" : "Under total daily dose when some days have no insulin records; arguments are the days with insulin data and the days in the report",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Over %1$@ of %2$@ days"
+          }
+        }
+      }
     },
     "Overview" : {
       "comment" : "Report category and section heading"

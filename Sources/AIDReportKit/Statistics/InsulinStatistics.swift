@@ -16,7 +16,11 @@ public struct InsulinStatistics: Hashable, Codable, Sendable {
     public var suspendedDuration: TimeInterval
     /// Interval length in days (fractional for partial days).
     public var days: Double
-    /// Total daily dose: `totalUnits / days`.
+    /// The part of `days` made up of calendar days with at least one insulin record. Per-day
+    /// averages divide by this, so days the app knows nothing about (before it was installed,
+    /// pump off, uploader offline) do not pull the averages toward zero.
+    public var daysWithData: Double
+    /// Total daily dose: `totalUnits / daysWithData`.
     public var averageDailyDose: Double
     /// `basalUnits / totalUnits` (0 when there is no insulin).
     public var basalFraction: Double
@@ -28,7 +32,11 @@ public struct InsulinStatistics: Hashable, Codable, Sendable {
     /// Compare with `basalUnits`, what was delivered, to see how far the loop moved basal.
     public var programmedBasalUnits: Double?
 
-    // MARK: Per-day averages (what reports show; the totals above depend on the period length)
+    // MARK: Per-day averages over the days with data (what reports show; the totals above depend on the period length)
+
+    /// Whether some days of the interval have no insulin records, so the averages rest on fewer
+    /// days than the period. Half a day of slack keeps a late start on the first day out of it.
+    public var hasDaysWithoutData: Bool { days - daysWithData > 0.5 }
 
     public var averageDailyBasal: Double { perDay(basalUnits) }
     public var averageDailyProgrammedBasal: Double? { programmedBasalUnits.map(perDay) }
@@ -47,9 +55,11 @@ public struct InsulinStatistics: Hashable, Codable, Sendable {
     /// Suspended time per day, in seconds.
     public var averageDailySuspendedDuration: TimeInterval { perDay(suspendedDuration) }
 
-    private func perDay(_ total: Double) -> Double { days > 0 ? total / days : 0 }
+    private func perDay(_ total: Double) -> Double { daysWithData > 0 ? total / daysWithData : 0 }
 
     /// - Parameters:
+    ///   - daysWithData: The days of `interval` that have insulin records, as `StatsAggregator`
+    ///     counts them by calendar day. Without it every day of the interval counts.
     ///   - schedule: The basal schedule, for `programmedBasalUnits`.
     ///   - window: The time there is data. Programmed basal only counts there, as delivered basal
     ///     does, so a period that starts before the first record is not read as a shortfall.
@@ -57,7 +67,8 @@ public struct InsulinStatistics: Hashable, Codable, Sendable {
         _ doses: [InsulinDose],
         interval: DateInterval,
         schedule: BasalSchedule? = nil,
-        within window: DateInterval? = nil
+        within window: DateInterval? = nil,
+        daysWithData: Double? = nil
     ) -> InsulinStatistics {
         let clamped = doses.compactMap { $0.clamped(to: interval) }
         let boluses = clamped.filter { $0.kind == .bolus }
@@ -70,6 +81,7 @@ public struct InsulinStatistics: Hashable, Codable, Sendable {
         let external = boluses.filter(\.isExternal)
         let total = basalUnits + bolusUnits
         let days = interval.duration / 86400
+        let dataDays = min(daysWithData ?? days, days)
 
         return InsulinStatistics(
             totalUnits: total,
@@ -82,7 +94,8 @@ public struct InsulinStatistics: Hashable, Codable, Sendable {
             automaticBolusCount: automatic.count,
             suspendedDuration: suspends.reduce(0) { $0 + $1.duration },
             days: days,
-            averageDailyDose: days > 0 ? total / days : 0,
+            daysWithData: dataDays,
+            averageDailyDose: dataDays > 0 ? total / dataDays : 0,
             basalFraction: total > 0 ? basalUnits / total : 0,
             basalCoverage: BasalTimeline.coverage(clamped, in: interval),
             programmedBasalUnits: schedule.map { schedule in

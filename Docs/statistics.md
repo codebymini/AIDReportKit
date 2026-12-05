@@ -83,6 +83,14 @@ carb grams, carb entries, suspended time), never period totals, so a week and th
 the same way. The totals stay available on `InsulinStatistics` / `CarbStatistics` and in the JSON
 export.
 
+**The averages divide by the days with data, not the days in the period** (`daysWithData`). A
+calendar day counts for insulin when it has any insulin record, and for nutrition when it has any
+entry. Carbs logged on 2 of 14 days are averaged over those 2 days, and a 30-day report from an
+app with 10 days of history averages insulin over 10 days. When days are left out, the page says
+how many ("… 2 of 14 days in the period"), and the Overview prints "Over 10 of 30 days" under
+total daily dose. A day without carb entries is taken as a day nothing was logged, not a day
+without food.
+
 ## Therapy settings
 
 `TherapySettingsSnapshot` (passed as `ReportOptions.therapySettings`) holds carb ratios, ISF and

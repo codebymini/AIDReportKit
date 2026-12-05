@@ -36,7 +36,10 @@ extension TherapyReport {
         let insulin: [OverviewMetric] = [
             (label: String(localized: "Total daily dose", bundle: .module, comment: "Statistic label: average insulin per day, basal and bolus"),
              value: f.insulin(i.averageDailyDose),
-             detail: nil),
+             detail: i.hasDaysWithoutData && i.daysWithData > 0
+                 ? String(localized: "Over \(f.number(i.daysWithData, decimals: 0)) of \(f.number(i.days, decimals: 0)) days", bundle: .module,
+                          comment: "Under total daily dose when some days have no insulin records; arguments are the days with insulin data and the days in the report")
+                 : nil),
             (label: String(localized: "Programmed basal per day", bundle: .module, comment: "Statistic label: basal the basal schedule would deliver per day"),
              value: i.averageDailyProgrammedBasal.map(f.insulin) ?? "–",
              detail: i.averageDailyProgrammedBasal == nil

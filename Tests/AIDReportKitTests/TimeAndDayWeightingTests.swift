@@ -1,7 +1,8 @@
 import AIDReportKit
 import XCTest
 
-/// What the numbers are weighed by: glucose by time rather than by reading.
+/// What the numbers are weighed by: glucose by time rather than by reading, per-day averages by
+/// the days that have data.
 final class TimeAndDayWeightingTests: XCTestCase {
     private let oneDay = DateInterval(start: t0, duration: day)
 
@@ -45,5 +46,66 @@ final class TimeAndDayWeightingTests: XCTestCase {
         ])
         XCTAssertEqual(slots.map(\.date), [t0, t0 + 300])
         XCTAssertEqual(slots.map(\.mgdL), [110, 200])
+    }
+
+    // MARK: - Per-day averages rest on the days with data
+
+    func testAveragesAreNotDilutedByDaysWithoutData() {
+        // A 30-day report from an app that has 10 days of data: 20 U of bolus and 200 g of carbs
+        // a day, on a 1 U/h basal schedule. The true total daily dose is 44 U.
+        let interval = DateInterval(start: t0, duration: 30 * day)
+        let dataStart = t0 + 20 * day
+        let glucose = readings([Double](repeating: 120, count: 10 * 288), start: dataStart)
+        let boluses = (0 ..< 10).map { InsulinDose.bolus(at: dataStart + Double($0) * day + hour, units: 20) }
+        let carbs = (0 ..< 10).map { CarbIntake(date: dataStart + Double($0) * day + hour, grams: 200) }
+        let schedule = BasalSchedule(entries: [.init(startOffset: 0, ratePerHour: 1)], timeZone: utc)!
+        let report = ReportBuilder(options: ReportOptions(basalSchedule: schedule))
+            .build(.standard, from: dataset(interval, glucose: glucose, insulin: boluses, carbs: carbs), now: interval.end)
+
+        let insulin = report.summary.insulin
+        XCTAssertEqual(insulin.days, 30, accuracy: 1e-9)
+        XCTAssertEqual(insulin.daysWithData, 10, accuracy: 1e-9)
+        XCTAssertTrue(insulin.hasDaysWithoutData)
+        // Basal is filled from the first record to the last (23:55 on the last day).
+        let basal = 240 - 5.0 / 60
+        XCTAssertEqual(insulin.averageDailyDose, (200 + basal) / 10, accuracy: 1e-9)
+        XCTAssertEqual(insulin.averageDailyBolus, 20, accuracy: 1e-9)
+        XCTAssertEqual(insulin.averageDailyProgrammedBasal ?? 0, basal / 10, accuracy: 1e-9)
+        XCTAssertEqual(report.summary.carbs.daysWithData, 10, accuracy: 1e-9)
+        XCTAssertEqual(report.summary.carbs.averageDailyGrams, 200, accuracy: 1e-9)
+
+        // The report says what the averages rest on.
+        XCTAssertEqual(report.insulinDaysNote, "Insulin per day is averaged over the days with insulin records: 10 of 30 days in the period.")
+        XCTAssertEqual(report.carbDaysNote, "Carbs, fat and protein per day are averaged over the days with entries: 10 of 30 days in the period.")
+        let f = ReportFormatter(report: report)
+        XCTAssertEqual(report.overviewMetrics(f).insulin[0].detail, "Over 10 of 30 days")
+    }
+
+    func testCarbsLoggedOnTwoOfFourteenDays() {
+        let interval = DateInterval(start: t0, duration: 14 * day)
+        let carbs = [CarbIntake(date: t0 + 3 * day + 8 * hour, grams: 60), CarbIntake(date: t0 + 3 * day + 18 * hour, grams: 90),
+                     CarbIntake(date: t0 + 9 * day + 12 * hour, grams: 50)]
+        let glucose = readings([Double](repeating: 120, count: 14 * 288))
+        let report = ReportBuilder().build(.standard, from: dataset(interval, glucose: glucose, carbs: carbs), now: interval.end)
+        let stats = report.summary.carbs
+        XCTAssertEqual(stats.daysWithData, 2, accuracy: 1e-9)
+        XCTAssertEqual(stats.averageDailyGrams, 100, accuracy: 1e-9) // 200 g over the two days logged, not over fourteen
+        XCTAssertEqual(stats.averageDailyEntryCount, 1.5, accuracy: 1e-9)
+        XCTAssertEqual(report.notes(for: .carbsTotals), [ReportNote(.note, "Carbs, fat and protein per day are averaged over the days with entries: 2 of 14 days in the period.")])
+        XCTAssertTrue(MarkdownReportRenderer().render(report).contains("**Note:** Carbs, fat and protein per day are averaged over the days with entries: 2 of 14 days"))
+        // A day's own numbers are that day's totals.
+        XCTAssertEqual(report.daily[3].carbs.totalGrams, 150, accuracy: 1e-9)
+        XCTAssertEqual(report.daily[4].carbs.averageDailyGrams, 0, accuracy: 1e-9)
+    }
+
+    func testFullPeriodsCarryNoDaysNote() {
+        let interval = DateInterval(start: t0, duration: 3 * day)
+        let boluses = (0 ..< 3).map { InsulinDose.bolus(at: t0 + Double($0) * day + hour, units: 10) }
+        let carbs = (0 ..< 3).map { CarbIntake(date: t0 + Double($0) * day + hour, grams: 100) }
+        let report = ReportBuilder().build(.standard, from: dataset(interval, insulin: boluses, carbs: carbs), now: interval.end)
+        XCTAssertEqual(report.summary.insulin.averageDailyDose, 10, accuracy: 1e-9)
+        XCTAssertNil(report.insulinDaysNote)
+        XCTAssertNil(report.carbDaysNote)
+        XCTAssertNil(report.overviewMetrics(ReportFormatter(report: report)).insulin[0].detail)
     }
 }

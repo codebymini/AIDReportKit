@@ -28,8 +28,13 @@ public struct MarkdownReportRenderer: Sendable {
 
         for section in report.renderableSections {
             lines += ["", "## \(section.title)", ""]
-            if let warning = report.partialDayWarning(for: section) {
-                lines += [String(localized: "**Warning:** \(warning)", bundle: .module, comment: "Markdown warning line; the argument is the warning sentence"), ""]
+            for note in report.notes(for: section) {
+                switch note.kind {
+                case .warning:
+                    lines += [String(localized: "**Warning:** \(note.text)", bundle: .module, comment: "Markdown warning line; the argument is the warning sentence"), ""]
+                case .note:
+                    lines += [String(localized: "**Note:** \(note.text)", bundle: .module, comment: "Markdown note line; the argument is a sentence about what the numbers rest on"), ""]
+                }
             }
             lines += body(section, report, f)
         }
