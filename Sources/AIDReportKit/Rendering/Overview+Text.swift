@@ -52,6 +52,18 @@ extension TherapyReport {
         return (glucose, insulin)
     }
 
+    /// How much of the period the glucose numbers rest on, for the overview: the share of time
+    /// with sensor glucose, and the minimum when it is below it. `nil` without sensor data.
+    public func overviewCoverage(_ f: ReportFormatter) -> OverviewMetric? {
+        guard let g = summary.glucose else { return nil }
+        return (label: String(localized: "CGM coverage", bundle: .module, comment: "Statistic label: share of time with sensor readings"),
+                value: f.percent(g.coverage, decimals: 0),
+                detail: hasLowGlucoseCoverage
+                    ? String(localized: "below the \(f.percent(minimumGlucoseCoverage, decimals: 0)) minimum", bundle: .module,
+                             comment: "After the CGM coverage on the overview when it is too low; the argument is the minimum coverage as a percentage")
+                    : nil)
+    }
+
     /// What stands under "Delivered basal per day", on the overview and the Insulin page: basal as
     /// a share of all insulin, then delivered as a share of programmed when there is a basal
     /// schedule. Both are named, so neither percentage is taken for the other. Empty without insulin.

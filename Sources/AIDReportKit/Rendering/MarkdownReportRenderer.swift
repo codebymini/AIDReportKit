@@ -75,7 +75,7 @@ public struct MarkdownReportRenderer: Sendable {
 
     private func overview(_ report: TherapyReport, _ f: ReportFormatter) -> [String] {
         let metrics = report.overviewMetrics(f)
-        var rows = (metrics.glucose + metrics.insulin).map { metric in
+        var rows = (metrics.glucose + [report.overviewCoverage(f)].compactMap { $0 } + metrics.insulin).map { metric in
             [metric.label, metric.detail.map { "\(metric.value) (\($0))" } ?? metric.value]
         }
         if metrics.glucose.isEmpty {

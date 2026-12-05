@@ -74,11 +74,13 @@ final class TimeAndDayWeightingTests: XCTestCase {
         XCTAssertEqual(report.summary.carbs.daysWithData, 10, accuracy: 1e-9)
         XCTAssertEqual(report.summary.carbs.averageDailyGrams, 200, accuracy: 1e-9)
 
-        // The report says what the averages rest on.
+        // The report says what the averages rest on, and that glucose covers a third of the period.
         XCTAssertEqual(report.insulinDaysNote, "Insulin per day is averaged over the days with insulin records: 10 of 30 days in the period.")
         XCTAssertEqual(report.carbDaysNote, "Carbs, fat and protein per day are averaged over the days with entries: 10 of 30 days in the period.")
         let f = ReportFormatter(report: report)
         XCTAssertEqual(report.overviewMetrics(f).insulin[0].detail, "Over 10 of 30 days")
+        XCTAssertEqual(report.summary.glucose?.coverage ?? 0, 1.0 / 3, accuracy: 1e-9)
+        XCTAssertTrue(report.hasLowGlucoseCoverage)
     }
 
     func testCarbsLoggedOnTwoOfFourteenDays() {
@@ -107,5 +109,39 @@ final class TimeAndDayWeightingTests: XCTestCase {
         XCTAssertNil(report.insulinDaysNote)
         XCTAssertNil(report.carbDaysNote)
         XCTAssertNil(report.overviewMetrics(ReportFormatter(report: report)).insulin[0].detail)
+    }
+
+    // MARK: - CGM coverage
+
+    func testLowCoverageIsWarnedAboutOnEveryGlucosePage() {
+        // Sensor glucose for the first half of the day only.
+        let report = ReportBuilder().build(
+            ReportDefinition(range: .custom(oneDay), sections: ReportSection.allCases),
+            from: dataset(glucose: readings([Double](repeating: 120, count: 144))), now: t0 + day
+        )
+        let warning = "CGM coverage is 50% of the period, below the 70% needed for reliable statistics. The glucose numbers may not represent the whole period."
+        XCTAssertEqual(report.lowCoverageWarning, warning)
+        for section in ReportSection.allCases {
+            let expected = section == .overview || section == .dataQuality || section.category == .glucose
+            XCTAssertEqual(report.notes(for: section).contains(ReportNote(.warning, warning)), expected, "\(section)")
+        }
+        let f = ReportFormatter(report: report)
+        XCTAssertEqual(report.overviewCoverage(f)?.value, "50%")
+        XCTAssertEqual(report.overviewCoverage(f)?.detail, "below the 70% minimum")
+        let markdown = MarkdownReportRenderer().render(report)
+        XCTAssertTrue(markdown.contains("**Warning:** \(warning)"))
+        XCTAssertTrue(markdown.contains("| CGM coverage | 50% (below the 70% minimum) |"))
+    }
+
+    func testEnoughCoverageCarriesNoWarning() {
+        // 70% is enough: 202 of 288 slots is 70.1%.
+        let report = ReportBuilder().build(.standard, from: dataset(glucose: readings([Double](repeating: 120, count: 202))), now: t0 + day)
+        XCTAssertFalse(report.hasLowGlucoseCoverage)
+        XCTAssertNil(report.lowCoverageWarning)
+        XCTAssertNil(report.overviewCoverage(ReportFormatter(report: report))?.detail)
+        // The minimum is the one validation is configured with.
+        var options = ReportOptions()
+        options.validation.minimumGlucoseCoverage = 0.9
+        XCTAssertTrue(ReportBuilder(options: options).build(.standard, from: dataset(glucose: readings([Double](repeating: 120, count: 202))), now: t0 + day).hasLowGlucoseCoverage)
     }
 }

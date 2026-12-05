@@ -36,7 +36,10 @@ Quality page carry a warning naming the short day(s) (`TherapyReport.partialDayW
   a change of sensor mid-period or a second uploader therefore does not make part of the period
   count several times. `readingCount` is still the number of readings as delivered.
 - **CGM coverage** is the share of 5-minute slots with at least one reading, so it is correct for
-  both 1-minute and 5-minute sensors.
+  both 1-minute and 5-minute sensors. It is printed beside the Glucose heading on the Overview.
+- **Below 70% coverage** (`ValidationConfiguration.minimumGlucoseCoverage`) the Overview, every
+  glucose page and the Data Quality page carry a warning (`TherapyReport.lowCoverageWarning`).
+  The numbers are still shown: they are what is known, and the warning says how far to trust them.
 - **AGP** is the 5/25/50/75/95 percentiles by time of day (60-minute buckets by default) on the
   report's clock. It is drawn small on the Overview and at full size on its own page.
 - **Daily overlay** draws each day as its own line from 5-minute slot means

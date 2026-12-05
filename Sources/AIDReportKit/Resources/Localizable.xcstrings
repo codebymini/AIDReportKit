@@ -236,6 +236,17 @@
         }
       }
     },
+    "CGM coverage is %@ of the period, below the %@ needed for reliable statistics. The glucose numbers may not represent the whole period." : {
+      "comment" : "Warning on glucose pages; arguments are the CGM coverage and the minimum coverage, as percentages",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "CGM coverage is %1$@ of the period, below the %2$@ needed for reliable statistics. The glucose numbers may not represent the whole period."
+          }
+        }
+      }
+    },
     "CV / SD" : {
       "comment" : "Statistic label: coefficient of variation and standard deviation of glucose"
     },
@@ -716,6 +727,9 @@
     },
     "Zone %@" : {
       "comment" : "Under the GRI score: its zone letter A–E"
+    },
+    "below the %@ minimum" : {
+      "comment" : "After the CGM coverage on the overview when it is too low; the argument is the minimum coverage as a percentage"
     },
     "eA1c" : {
       "comment" : "Statistic label: estimated A1c from mean glucose"

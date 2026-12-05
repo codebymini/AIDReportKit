@@ -27,6 +27,8 @@ public struct TherapyReport: Hashable, Codable, Sendable {
     /// Basal rates, carb ratios, ISF, targets and other settings in force when the report was
     /// made; `nil` when the app supplied none.
     public var settings: TherapySettingsSnapshot?
+    /// CGM coverage below this (a fraction; 0.70 by consensus) puts a warning on the glucose pages.
+    public var minimumGlucoseCoverage: Double
 
     public var displayUnit: GlucoseUnit { source.displayUnit }
 
@@ -132,7 +134,8 @@ public struct ReportBuilder: Sendable {
             dailyTraces: aggregator.dailyTraces(clean),
             validation: validation,
             dataSpan: clean.dataSpan,
-            settings: options.reportedSettings
+            settings: options.reportedSettings,
+            minimumGlucoseCoverage: options.validation.minimumGlucoseCoverage
         )
     }
 }

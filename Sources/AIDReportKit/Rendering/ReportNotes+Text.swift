@@ -19,6 +19,21 @@ public struct ReportNote: Hashable, Sendable {
 }
 
 extension TherapyReport {
+    /// Whether sensor glucose covers less of the period than `minimumGlucoseCoverage`.
+    /// `false` without any sensor glucose: the pages then say there is no data.
+    public var hasLowGlucoseCoverage: Bool {
+        guard let coverage = summary.glucose?.coverage else { return false }
+        return coverage < minimumGlucoseCoverage
+    }
+
+    /// Warning for every page with glucose statistics when CGM coverage is too low to rely on.
+    public var lowCoverageWarning: String? {
+        guard hasLowGlucoseCoverage, let coverage = summary.glucose?.coverage else { return nil }
+        let f = ReportFormatter(report: self)
+        return String(localized: "CGM coverage is \(f.percent(coverage, decimals: 0)) of the period, below the \(f.percent(minimumGlucoseCoverage, decimals: 0)) needed for reliable statistics. The glucose numbers may not represent the whole period.",
+                      bundle: .module, comment: "Warning on glucose pages; arguments are the CGM coverage and the minimum coverage, as percentages")
+    }
+
     /// Said where insulin is averaged per day, when some days of the period have no insulin records.
     public var insulinDaysNote: String? {
         let i = summary.insulin
@@ -40,6 +55,9 @@ extension TherapyReport {
     /// What `section` carries above its content, warnings first.
     public func notes(for section: ReportSection) -> [ReportNote] {
         var notes: [ReportNote] = []
+        if section == .overview || section == .dataQuality || section.category == .glucose, let warning = lowCoverageWarning {
+            notes.append(ReportNote(.warning, warning))
+        }
         if let warning = partialDayWarning(for: section) {
             notes.append(ReportNote(.warning, warning))
         }
