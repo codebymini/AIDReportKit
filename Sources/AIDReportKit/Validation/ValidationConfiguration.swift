@@ -5,6 +5,9 @@ public struct ValidationConfiguration: Hashable, Codable, Sendable {
     /// Readings outside `minimumPlausibleGlucose...maximumPlausibleGlucose` are errors.
     public var minimumPlausibleGlucose: Double = 20
     public var maximumPlausibleGlucose: Double = 600
+    /// Sensors report nothing lower than this (Dexcom shows LOW at 39, Libre at 40). A sensor
+    /// reading below it is checked against its neighbours for being mmol/L (see `UnitMix`).
+    public var minimumSensorGlucose: Double = 39
     /// Rate of change above this (mg/dL per minute) between consecutive sensor readings is flagged.
     public var maximumGlucoseRateOfChange: Double = 6
     /// Sensor gaps longer than this are reported.

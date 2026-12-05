@@ -66,6 +66,9 @@
         }
       }
     },
+    "**Note:** %@" : {
+      "comment" : "Markdown note line; the argument is a sentence about what the numbers rest on"
+    },
     "**Warning:** %@" : {
       "comment" : "Markdown warning line; the argument is the warning sentence"
     },
@@ -179,6 +182,9 @@
     "Basal schedule" : {
       "comment" : "Under programmed basal: where the number comes from"
     },
+    "Basal schedule in force at the time (changes: %lld)" : {
+      "comment" : "Under programmed basal when the schedule changed during the report; the argument is how many times"
+    },
     "Below %@ · above %@" : {
       "comment" : "Under time in range: time below and time above range",
       "localizations" : {
@@ -233,6 +239,17 @@
         }
       }
     },
+    "CGM coverage is %@ of the period, below the %@ needed for reliable statistics. The glucose numbers may not represent the whole period." : {
+      "comment" : "Warning on glucose pages; arguments are the CGM coverage and the minimum coverage, as percentages",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "CGM coverage is %1$@ of the period, below the %2$@ needed for reliable statistics. The glucose numbers may not represent the whole period."
+          }
+        }
+      }
+    },
     "CV / SD" : {
       "comment" : "Statistic label: coefficient of variation and standard deviation of glucose"
     },
@@ -252,6 +269,17 @@
     },
     "Carbs" : {
       "comment" : "Carbohydrates, short: table column header and chart series"
+    },
+    "Carbs, fat and protein per day are averaged over the days with entries: %@ of %@ days in the period." : {
+      "comment" : "Note on the nutrition page; arguments are the number of days with carb entries and the number of days in the report",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Carbs, fat and protein per day are averaged over the days with entries: %1$@ of %2$@ days in the period."
+          }
+        }
+      }
     },
     "Check" : {
       "comment" : "Table column header: data quality check"
@@ -418,6 +446,17 @@
     "Insulin" : {
       "comment" : "Report category and section heading"
     },
+    "Insulin per day is averaged over the days with insulin records: %@ of %@ days in the period." : {
+      "comment" : "Note on insulin pages; arguments are the number of days with insulin data and the number of days in the report",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Insulin per day is averaged over the days with insulin records: %1$@ of %2$@ days in the period."
+          }
+        }
+      }
+    },
     "Insulin sensitivity (%@ per U)" : {
       "comment" : "Settings table heading: how far one unit lowers glucose; the argument is the glucose unit"
     },
@@ -519,6 +558,17 @@
     "Other" : {
       "comment" : "Data source name for an unknown app"
     },
+    "Over %@ of %@ days" : {
+      "comment" : "Under total daily dose when some days have no insulin records; arguments are the days with insulin data and the days in the report",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Over %1$@ of %2$@ days"
+          }
+        }
+      }
+    },
     "Overview" : {
       "comment" : "Report category and section heading"
     },
@@ -530,6 +580,9 @@
     },
     "Programmed basal per day" : {
       "comment" : "Statistic label: basal the basal schedule would deliver per day"
+    },
+    "Programmed basal, and basal between temp basals, use today's basal schedule for the whole period. Earlier changes to the schedule are not known." : {
+      "comment" : "Note on the overview and insulin pages when the app has no history of basal schedules"
     },
     "Protein" : {
       "comment" : "Table column header: grams of protein"
@@ -566,6 +619,9 @@
     "Sensor gap of %@" : {
       "comment" : "Validation note; the argument is a duration"
     },
+    "Sensor glucose %@ between ordinary readings looks like mmol/L delivered as mg/dL; it is left out" : {
+      "comment" : "Validation error: one reading among mg/dL readings only makes sense as mmol/L; the argument is the value"
+    },
     "Setting" : {
       "comment" : "Table column header: the name of a therapy setting"
     },
@@ -596,6 +652,9 @@
     "The app supplied no settings." : {
       "comment" : "Settings section when there is nothing to show"
     },
+    "The basal schedule changed during the period (changes: %lld). Programmed basal follows the schedule in force at the time." : {
+      "comment" : "Note on the overview and insulin pages; the argument is how many times the basal schedule changed"
+    },
     "The first and last day are partial: data runs from %@ to %@, so those two days show less than a full day." : {
       "comment" : "Warning on per-day charts; arguments are the first and last data point as date and time",
       "localizations" : {
@@ -612,6 +671,9 @@
     },
     "The last day is partial: data ends at %@, so that day shows less than a full day." : {
       "comment" : "Warning on per-day charts; the argument is the last data point as date and time"
+    },
+    "The schedule at the start of the period is not known; the earliest known one is used there." : {
+      "comment" : "Note on the overview and insulin pages when the basal schedule history starts inside the report period"
     },
     "Thu" : {
       "comment" : "Short weekday name: Thursday"
@@ -632,6 +694,9 @@
     },
     "Time of day" : {
       "comment" : "Table column header: part of the day"
+    },
+    "Today's basal schedule, for the whole period" : {
+      "comment" : "Under programmed basal when only the schedule in force now is known"
     },
     "Total" : {
       "comment" : "Table column header: total insulin"
@@ -680,6 +745,9 @@
     },
     "Zone %@" : {
       "comment" : "Under the GRI score: its zone letter A–E"
+    },
+    "below the %@ minimum" : {
+      "comment" : "After the CGM coverage on the overview when it is too low; the argument is the minimum coverage as a percentage"
     },
     "eA1c" : {
       "comment" : "Statistic label: estimated A1c from mean glucose"

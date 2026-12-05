@@ -30,8 +30,19 @@ Quality page carry a warning naming the short day(s) (`TherapyReport.partialDayW
 
 ## Glucose
 
+- **Every statistic weighs time, not readings.** Sensor readings are first averaged into
+  5-minute slots (`GlucoseSlots`), and time in range, mean, SD, CV, GMI, eA1c, percentiles, GRI,
+  the AGP and the ranges by time of day are computed from one value per slot. A 1-minute sensor,
+  a change of sensor mid-period or a second uploader therefore does not make part of the period
+  count several times. `readingCount` is still the number of readings as delivered.
 - **CGM coverage** is the share of 5-minute slots with at least one reading, so it is correct for
-  both 1-minute and 5-minute sensors.
+  both 1-minute and 5-minute sensors. It is printed beside the Glucose heading on the Overview.
+- **Below 70% coverage** (`ValidationConfiguration.minimumGlucoseCoverage`) the Overview, every
+  glucose page and the Data Quality page carry a warning (`TherapyReport.lowCoverageWarning`).
+  The numbers are still shown: they are what is known, and the warning says how far to trust them.
+- **Band boundaries are cut in mg/dL** at 54 / 70 / 180 / 250, whatever unit the report is shown
+  in, so time in range does not depend on the display unit. One consequence at the high end:
+  180 mg/dL is 9.99 mmol/L, so 181 mg/dL prints as "10.0" and is high.
 - **AGP** is the 5/25/50/75/95 percentiles by time of day (60-minute buckets by default) on the
   report's clock. It is drawn small on the Overview and at full size on its own page.
 - **Daily overlay** draws each day as its own line from 5-minute slot means
@@ -61,7 +72,12 @@ Quality page carry a warning naming the short day(s) (`TherapyReport.partialDayW
   out.
 - **Delivered basal** is what was actually given: scheduled and temp basal, net of suspensions.
   The report shows it as a share of total daily dose and as a share of programmed basal.
-- **The schedule is the current one.** None of the apps keep a history of profile changes.
+- **Which schedule.** With `ReportOptions.basalScheduleHistory` each stretch of the period is
+  filled and compared with the schedule in force at the time. Nightscout keeps every profile
+  record Loop and Trio upload, so `NightscoutTherapyDataSource.basalScheduleHistory(in:)` gives
+  LoopFollow that history. Loop and Trio keep none themselves: they pass today's schedule, and
+  the report says so under "Programmed basal per day" and on the Insulin page
+  (`TherapyReport.basalScheduleSource`, `basalScheduleNote`).
 
 ## Nutrition
 
@@ -78,6 +94,14 @@ carb grams, carb entries, suspended time), never period totals, so a week and th
 the same way. The totals stay available on `InsulinStatistics` / `CarbStatistics` and in the JSON
 export.
 
+**The averages divide by the days with data, not the days in the period** (`daysWithData`). A
+calendar day counts for insulin when it has any insulin record, and for nutrition when it has any
+entry. Carbs logged on 2 of 14 days are averaged over those 2 days, and a 30-day report from an
+app with 10 days of history averages insulin over 10 days. When days are left out, the page says
+how many ("… 2 of 14 days in the period"), and the Overview prints "Over 10 of 30 days" under
+total daily dose. A day without carb entries is taken as a day nothing was logged, not a day
+without food.
+
 ## Therapy settings
 
 `TherapySettingsSnapshot` (passed as `ReportOptions.therapySettings`) holds carb ratios, ISF and
@@ -89,6 +113,14 @@ They are the settings in force when the report is made: none of the apps keep a 
 changes. Loop maps LoopKit's `TherapySettings`, Trio its stored settings files and preferences,
 LoopFollow the followed site's Nightscout profile.
 
+## Mixed units
+
+A dataset delivered wholly in mmol/L is caught by its median and gives no glucose statistics.
+Single stray values are caught by their neighbours (`UnitMix`): a sensor reading below 39 mg/dL
+is taken as mmol/L when getting to it from the reading next to it is faster than glucose moves,
+while the same value read as mmol/L fits. Such readings are reported as errors and left out,
+never converted. A low value is not rejected for being low: a fall that glucose can make is kept.
+
 ## Reading Nightscout
 
 Nightscout is read the way LoopFollow reads it:
@@ -96,6 +128,8 @@ Nightscout is read the way LoopFollow reads it:
 - The token goes as a query item, and responses are never taken from cache.
 - The profile is the one in force now (`profiles.json` filtered on `startDate`, falling back to
   the newest record).
+- The basal schedule history is every profile record up to the end of the period (at most 200,
+  newest first). AAPS "Profile Switch" treatments are not read.
 - Pump suspensions are taken from Loop's "Suspend Pump" / "Resume Pump" treatments and from
   Trio's "PumpSuspend" / "PumpResume" notes. One whose resume never reached the site ends at the
   next temp basal.

@@ -50,7 +50,8 @@ public struct DayPeriodRanges: Hashable, Codable, Sendable {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         var values: [Period: [Double]] = [:]
-        for reading in readings where reading.kind == .sensor {
+        // One value per five minutes of time, as in every other glucose statistic.
+        for reading in GlucoseSlots.slots(readings) {
             values[Period(hour: calendar.component(.hour, from: reading.date)), default: []].append(reading.mgdL)
         }
         return Period.allCases.map { period in

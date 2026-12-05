@@ -25,17 +25,21 @@ public struct StatsAggregator: Sendable {
     public var agpBucketMinutes: Int
     /// For programmed basal next to delivered basal; `nil` leaves it out.
     public var basalSchedule: BasalSchedule?
+    /// The basal schedule over time, when the host knows it; used instead of `basalSchedule`.
+    public var basalScheduleHistory: BasalScheduleHistory?
 
     public init(
         thresholds: GlucoseThresholds = .consensus,
         timeZone: TimeZone = .current,
         agpBucketMinutes: Int = 60,
-        basalSchedule: BasalSchedule? = nil
+        basalSchedule: BasalSchedule? = nil,
+        basalScheduleHistory: BasalScheduleHistory? = nil
     ) {
         self.thresholds = thresholds
         self.timeZone = timeZone
         self.agpBucketMinutes = agpBucketMinutes
         self.basalSchedule = basalSchedule
+        self.basalScheduleHistory = basalScheduleHistory
     }
 
     private var calendar: Calendar {
@@ -75,12 +79,43 @@ public struct StatsAggregator: Sendable {
     }
 
     private func summary(_ dataset: TherapyDataset, over interval: DateInterval, dataWindow: DateInterval?) -> TherapySummary {
-        TherapySummary(
+        let days = dayIntervals(covering: interval).map(\.interval)
+        let schedule: (any BasalRateSource)? = basalScheduleHistory ?? basalSchedule
+        return TherapySummary(
             interval: interval,
             glucose: GlucoseStatistics.compute(dataset.glucose, interval: interval, thresholds: thresholds),
-            insulin: InsulinStatistics.compute(dataset.insulin, interval: interval, schedule: basalSchedule, within: dataWindow),
-            carbs: CarbStatistics.compute(dataset.carbs, interval: interval)
+            insulin: InsulinStatistics.compute(
+                dataset.insulin, interval: interval, schedule: schedule, within: dataWindow,
+                daysWithData: Self.days(days, containingAnyOf: dataset.insulin.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) })
+            ),
+            carbs: CarbStatistics.compute(
+                dataset.carbs, interval: interval,
+                daysWithData: Self.days(days, containingAnyOf: dataset.carbs.map { DateInterval(start: $0.date, duration: 0) })
+            )
         )
+    }
+
+    /// The total length, in days, of those `days` (calendar days clipped to the interval) that
+    /// hold at least one of `records`. A record with a duration counts for every day it runs
+    /// into; one without counts for the day it starts in.
+    static func days(_ days: [DateInterval], containingAnyOf records: [DateInterval]) -> Double {
+        guard !days.isEmpty, !records.isEmpty else { return 0 }
+        var hasData = [Bool](repeating: false, count: days.count)
+        for record in records {
+            // Days are in order and adjoin: find the first one ending after the record starts.
+            var low = 0
+            var high = days.count
+            while low < high {
+                let mid = (low + high) / 2
+                if days[mid].end <= record.start { low = mid + 1 } else { high = mid }
+            }
+            var index = low
+            while index < days.count, days[index].start < record.end || (record.duration == 0 && days[index].start <= record.start) {
+                if record.start < days[index].end { hasData[index] = true }
+                index += 1
+            }
+        }
+        return zip(days, hasData).reduce(0) { $0 + ($1.1 ? $1.0.duration / 86400 : 0) }
     }
 
     /// Calendar days intersecting `interval`, clipped to it.
