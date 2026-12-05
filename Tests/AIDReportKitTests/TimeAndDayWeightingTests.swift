@@ -2,7 +2,7 @@ import AIDReportKit
 import XCTest
 
 /// What the numbers are weighed by: glucose by time rather than by reading, per-day averages by
-/// the days that have data.
+/// the days that have data, and days by the calendar of the report's time zone.
 final class TimeAndDayWeightingTests: XCTestCase {
     private let oneDay = DateInterval(start: t0, duration: day)
 
@@ -46,6 +46,58 @@ final class TimeAndDayWeightingTests: XCTestCase {
         ])
         XCTAssertEqual(slots.map(\.date), [t0, t0 + 300])
         XCTAssertEqual(slots.map(\.mgdL), [110, 200])
+    }
+
+    // MARK: - Boundary readings
+
+    func testBoundaryReadingsAreClassifiedInMgdL() throws {
+        // The bands are cut in mg/dL at 54 / 70 / 180 / 250, whatever unit the report is shown in.
+        func band(_ mgdL: Double) throws -> String {
+            let tir = try XCTUnwrap(GlucoseStatistics.compute(readings([mgdL]), interval: oneDay)).timeInRanges
+            let bands = [("veryLow", tir.veryLow), ("low", tir.low), ("inRange", tir.inRange), ("high", tir.high), ("veryHigh", tir.veryHigh)]
+            XCTAssertEqual(bands.map(\.1).reduce(0, +), 1, accuracy: 1e-9)
+            return try XCTUnwrap(bands.first { $0.1 == 1 }).0
+        }
+        XCTAssertEqual(try [53, 54, 69, 70, 180, 181, 250, 251].map(band),
+                       ["veryLow", "low", "low", "inRange", "inRange", "high", "high", "veryHigh"])
+        // At the low end a value from an mmol/L source lands on the side it prints on: 3.9 is in
+        // range, 3.8 is low, 3.0 is low, 2.9 is very low. (The high end is the next test.)
+        func mmol(_ value: Double) -> Double { GlucoseUnit.mmolL.toMgdL(value) }
+        XCTAssertEqual(try [2.9, 3.0, 3.8, 3.9].map { try band(mmol($0)) }, ["veryLow", "low", "low", "inRange"])
+    }
+
+    func testTheUpperBoundariesAtDisplayPrecision() throws {
+        // Known and deliberate: 180 mg/dL is 9.99 mmol/L, so the cut-off falls inside what prints
+        // as "10.0". 181 mg/dL prints as 10.0 mmol/L and is high, and so is a reading that was
+        // delivered as exactly 10.0 mmol/L (180.16 mg/dL); 13.9 mmol/L (250.4 mg/dL) is very
+        // high in the same way. Changing that means classifying in the display unit, which would
+        // make time in range depend on the unit shown.
+        let mmolL = GlucoseUnit.mmolL
+        XCTAssertEqual(mmolL.format(mgdL: 180), "10.0")
+        XCTAssertEqual(mmolL.format(mgdL: 181), "10.0")
+        XCTAssertEqual(mmolL.format(mgdL: 250), "13.9")
+        XCTAssertEqual(mmolL.format(mgdL: 251), "13.9")
+        let tir = try XCTUnwrap(GlucoseStatistics.compute(
+            [GlucoseReading(date: t0, mgdL: 180), GlucoseReading(date: t0 + 300, mgdL: 181),
+             GlucoseReading(date: t0 + 600, value: 10.0, unit: .mmolL), GlucoseReading(date: t0 + 900, value: 13.9, unit: .mmolL)],
+            interval: oneDay
+        )).timeInRanges
+        XCTAssertEqual(tir.inRange, 0.25, accuracy: 1e-9)
+        XCTAssertEqual(tir.high, 0.5, accuracy: 1e-9)
+        XCTAssertEqual(tir.veryHigh, 0.25, accuracy: 1e-9)
+        // The lower boundaries have no such overlap: 69 and 70 mg/dL print differently.
+        XCTAssertEqual([mmolL.format(mgdL: 69), mmolL.format(mgdL: 70), mmolL.format(mgdL: 53), mmolL.format(mgdL: 54)], ["3.8", "3.9", "2.9", "3.0"])
+    }
+
+    func testTimeInRangeDoesNotDependOnTheDisplayUnit() throws {
+        let values: [Double] = [53, 54, 69, 70, 140, 141, 180, 181, 250, 251]
+        func report(_ unit: GlucoseUnit) -> TherapyReport {
+            var data = dataset(glucose: readings(values))
+            data.source.displayUnit = unit
+            return ReportBuilder().build(.standard, from: data, now: t0 + day)
+        }
+        XCTAssertEqual(report(.mgdL).summary.glucose?.timeInRanges, report(.mmolL).summary.glucose?.timeInRanges)
+        XCTAssertEqual(report(.mgdL).summary.glucose?.gri, report(.mmolL).summary.glucose?.gri)
     }
 
     // MARK: - Per-day averages rest on the days with data
@@ -143,5 +195,61 @@ final class TimeAndDayWeightingTests: XCTestCase {
         var options = ReportOptions()
         options.validation.minimumGlucoseCoverage = 0.9
         XCTAssertTrue(ReportBuilder(options: options).build(.standard, from: dataset(glucose: readings([Double](repeating: 120, count: 202))), now: t0 + day).hasLowGlucoseCoverage)
+    }
+
+    // MARK: - Daylight saving time
+
+    func testDaysAre23And25HoursLongWhenTheClocksChange() throws {
+        let stockholm = try XCTUnwrap(TimeZone(identifier: "Europe/Stockholm"))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = stockholm
+        // 1 U/h, 2 U/h from 03:00 to 06:00: 27 U on an ordinary day.
+        let schedule = try XCTUnwrap(BasalSchedule(entries: [
+            .init(startOffset: 0, ratePerHour: 1), .init(startOffset: 3 * hour, ratePerHour: 2), .init(startOffset: 6 * hour, ratePerHour: 1),
+        ], timeZone: stockholm))
+        XCTAssertEqual(schedule.dailyTotal, 27, accuracy: 1e-9)
+
+        // (the Saturday before the change, hours in the day of the change, readings that day, basal that day)
+        let changes: [(DateComponents, Double, Int, Double)] = [
+            (DateComponents(year: 2026, month: 3, day: 28), 23, 276, 26), // 02:00 → 03:00: an hour at 1 U/h never happens
+            (DateComponents(year: 2026, month: 10, day: 24), 25, 300, 28), // 03:00 → 02:00: an hour at 1 U/h happens twice
+        ]
+        for (saturday, hoursInDay, readingsInDay, basalInDay) in changes {
+            let start = try XCTUnwrap(calendar.date(from: saturday))
+            let end = try XCTUnwrap(calendar.date(byAdding: .day, value: 3, to: start))
+            let interval = DateInterval(start: start, end: end)
+            XCTAssertEqual(interval.duration, (48 + hoursInDay) * hour)
+            let count = Int(interval.duration / 300)
+            let data = TherapyDataset(
+                interval: interval, source: DataSourceInfo(app: .synthetic, timeZone: stockholm),
+                glucose: readings([Double](repeating: 120, count: count), start: start),
+                carbs: [CarbIntake(date: start + hour, grams: 30), CarbIntake(date: start + 30 * hour, grams: 30), CarbIntake(date: end - hour, grams: 30)]
+            )
+            let report = ReportBuilder(options: ReportOptions(basalSchedule: schedule)).build(.standard, from: data, now: end)
+
+            // Three calendar days, each from local midnight to local midnight.
+            XCTAssertEqual(report.daily.map { $0.interval.duration / hour }, [24, hoursInDay, 24])
+            XCTAssertEqual(report.daily.map { calendar.component(.hour, from: $0.day) }, [0, 0, 0])
+            XCTAssertEqual(report.daily.map { calendar.component(.day, from: $0.day) }, [saturday.day!, saturday.day! + 1, saturday.day! + 2])
+            XCTAssertEqual(report.daily.map { $0.glucose?.readingCount ?? 0 }, [288, readingsInDay, 288])
+            for day in report.daily {
+                XCTAssertEqual(day.glucose?.coverage ?? 0, 1, accuracy: 1e-9, "a short or long day is still fully covered")
+                XCTAssertEqual(day.carbs.totalGrams, 30, accuracy: 1e-9)
+            }
+            // Basal follows the wall clock: the day of the change has an hour less or more of it.
+            XCTAssertEqual(report.daily[0].insulin.basalUnits, 27, accuracy: 1e-9)
+            XCTAssertEqual(report.daily[1].insulin.basalUnits, basalInDay, accuracy: 1e-9)
+            // Per-day averages divide by the real length of the period.
+            XCTAssertEqual(report.summary.carbs.daysWithData, (48 + hoursInDay) / 24, accuracy: 1e-9)
+            XCTAssertFalse(report.summary.carbs.hasDaysWithoutData)
+            // By time of day: the hour that is skipped or repeated has two thirds or four thirds
+            // of the slots of any other hour, and no hour is empty.
+            let perHour = report.agp.buckets.map(\.readingCount)
+            XCTAssertEqual(perHour[2], hoursInDay == 23 ? 24 : 48)
+            XCTAssertEqual(Set(perHour.enumerated().filter { $0.offset != 2 }.map(\.element)), [36])
+            XCTAssertEqual(report.dailyTraces.map(\.points.count), [288, hoursInDay == 23 ? 276 : 288, 288], "a repeated hour is drawn once")
+            XCTAssertFalse(report.isFirstDayPartial)
+            XCTAssertFalse(report.isLastDayPartial)
+        }
     }
 }

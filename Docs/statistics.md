@@ -40,6 +40,9 @@ Quality page carry a warning naming the short day(s) (`TherapyReport.partialDayW
 - **Below 70% coverage** (`ValidationConfiguration.minimumGlucoseCoverage`) the Overview, every
   glucose page and the Data Quality page carry a warning (`TherapyReport.lowCoverageWarning`).
   The numbers are still shown: they are what is known, and the warning says how far to trust them.
+- **Band boundaries are cut in mg/dL** at 54 / 70 / 180 / 250, whatever unit the report is shown
+  in, so time in range does not depend on the display unit. One consequence at the high end:
+  180 mg/dL is 9.99 mmol/L, so 181 mg/dL prints as "10.0" and is high.
 - **AGP** is the 5/25/50/75/95 percentiles by time of day (60-minute buckets by default) on the
   report's clock. It is drawn small on the Overview and at full size on its own page.
 - **Daily overlay** draws each day as its own line from 5-minute slot means
