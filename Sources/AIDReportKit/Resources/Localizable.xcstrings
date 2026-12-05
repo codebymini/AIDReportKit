@@ -182,6 +182,9 @@
     "Basal schedule" : {
       "comment" : "Under programmed basal: where the number comes from"
     },
+    "Basal schedule in force at the time (changes: %lld)" : {
+      "comment" : "Under programmed basal when the schedule changed during the report; the argument is how many times"
+    },
     "Below %@ · above %@" : {
       "comment" : "Under time in range: time below and time above range",
       "localizations" : {
@@ -578,6 +581,9 @@
     "Programmed basal per day" : {
       "comment" : "Statistic label: basal the basal schedule would deliver per day"
     },
+    "Programmed basal, and basal between temp basals, use today's basal schedule for the whole period. Earlier changes to the schedule are not known." : {
+      "comment" : "Note on the overview and insulin pages when the app has no history of basal schedules"
+    },
     "Protein" : {
       "comment" : "Table column header: grams of protein"
     },
@@ -646,6 +652,9 @@
     "The app supplied no settings." : {
       "comment" : "Settings section when there is nothing to show"
     },
+    "The basal schedule changed during the period (changes: %lld). Programmed basal follows the schedule in force at the time." : {
+      "comment" : "Note on the overview and insulin pages; the argument is how many times the basal schedule changed"
+    },
     "The first and last day are partial: data runs from %@ to %@, so those two days show less than a full day." : {
       "comment" : "Warning on per-day charts; arguments are the first and last data point as date and time",
       "localizations" : {
@@ -662,6 +671,9 @@
     },
     "The last day is partial: data ends at %@, so that day shows less than a full day." : {
       "comment" : "Warning on per-day charts; the argument is the last data point as date and time"
+    },
+    "The schedule at the start of the period is not known; the earliest known one is used there." : {
+      "comment" : "Note on the overview and insulin pages when the basal schedule history starts inside the report period"
     },
     "Thu" : {
       "comment" : "Short weekday name: Thursday"
@@ -682,6 +694,9 @@
     },
     "Time of day" : {
       "comment" : "Table column header: part of the day"
+    },
+    "Today's basal schedule, for the whole period" : {
+      "comment" : "Under programmed basal when only the schedule in force now is known"
     },
     "Total" : {
       "comment" : "Table column header: total insulin"

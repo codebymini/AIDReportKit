@@ -25,17 +25,21 @@ public struct StatsAggregator: Sendable {
     public var agpBucketMinutes: Int
     /// For programmed basal next to delivered basal; `nil` leaves it out.
     public var basalSchedule: BasalSchedule?
+    /// The basal schedule over time, when the host knows it; used instead of `basalSchedule`.
+    public var basalScheduleHistory: BasalScheduleHistory?
 
     public init(
         thresholds: GlucoseThresholds = .consensus,
         timeZone: TimeZone = .current,
         agpBucketMinutes: Int = 60,
-        basalSchedule: BasalSchedule? = nil
+        basalSchedule: BasalSchedule? = nil,
+        basalScheduleHistory: BasalScheduleHistory? = nil
     ) {
         self.thresholds = thresholds
         self.timeZone = timeZone
         self.agpBucketMinutes = agpBucketMinutes
         self.basalSchedule = basalSchedule
+        self.basalScheduleHistory = basalScheduleHistory
     }
 
     private var calendar: Calendar {
@@ -76,11 +80,12 @@ public struct StatsAggregator: Sendable {
 
     private func summary(_ dataset: TherapyDataset, over interval: DateInterval, dataWindow: DateInterval?) -> TherapySummary {
         let days = dayIntervals(covering: interval).map(\.interval)
+        let schedule: (any BasalRateSource)? = basalScheduleHistory ?? basalSchedule
         return TherapySummary(
             interval: interval,
             glucose: GlucoseStatistics.compute(dataset.glucose, interval: interval, thresholds: thresholds),
             insulin: InsulinStatistics.compute(
-                dataset.insulin, interval: interval, schedule: basalSchedule, within: dataWindow,
+                dataset.insulin, interval: interval, schedule: schedule, within: dataWindow,
                 daysWithData: Self.days(days, containingAnyOf: dataset.insulin.map { DateInterval(start: $0.start, end: max($0.start, $0.end)) })
             ),
             carbs: CarbStatistics.compute(

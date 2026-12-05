@@ -66,7 +66,7 @@ public struct InsulinStatistics: Hashable, Codable, Sendable {
     public static func compute(
         _ doses: [InsulinDose],
         interval: DateInterval,
-        schedule: BasalSchedule? = nil,
+        schedule: (any BasalRateSource)? = nil,
         within window: DateInterval? = nil,
         daysWithData: Double? = nil
     ) -> InsulinStatistics {

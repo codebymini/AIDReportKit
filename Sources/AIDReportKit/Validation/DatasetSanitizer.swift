@@ -6,10 +6,17 @@ import Foundation
 public struct DatasetSanitizer: Sendable {
     public var configuration: ValidationConfiguration
     public var basalSchedule: BasalSchedule?
+    /// The basal schedule over time, when the host knows it; used instead of `basalSchedule`.
+    public var basalScheduleHistory: BasalScheduleHistory?
 
-    public init(configuration: ValidationConfiguration = ValidationConfiguration(), basalSchedule: BasalSchedule? = nil) {
+    public init(
+        configuration: ValidationConfiguration = ValidationConfiguration(),
+        basalSchedule: BasalSchedule? = nil,
+        basalScheduleHistory: BasalScheduleHistory? = nil
+    ) {
         self.configuration = configuration
         self.basalSchedule = basalSchedule
+        self.basalScheduleHistory = basalScheduleHistory
     }
 
     public func sanitize(_ dataset: TherapyDataset, now: Date = Date()) -> TherapyDataset {
@@ -38,7 +45,8 @@ public struct DatasetSanitizer: Sendable {
 
         // Scheduled basal is only assumed while the app demonstrably had data: between the first
         // and last record of any kind. Before/after that (new install, uploader offline) it stays empty.
-        if let schedule = basalSchedule {
+        let schedule: (any BasalRateSource)? = basalScheduleHistory ?? basalSchedule
+        if let schedule {
             let limit = min(dataset.interval.end, now)
             let recordDates = (glucose.map(\.date) + insulin.flatMap { [$0.start, $0.end] } + carbs.map(\.date))
                 .filter { $0 >= dataset.interval.start && $0 <= limit }

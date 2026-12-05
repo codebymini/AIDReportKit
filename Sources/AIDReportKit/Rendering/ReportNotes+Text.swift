@@ -52,6 +52,29 @@ extension TherapyReport {
                       bundle: .module, comment: "Note on the nutrition page; arguments are the number of days with carb entries and the number of days in the report")
     }
 
+    /// Which basal schedule programmed basal rests on; `nil` when there is none or it is known
+    /// for the whole period and did not change.
+    public var basalScheduleNote: String? {
+        switch basalScheduleSource {
+        case .none:
+            return nil
+        case .current:
+            return String(localized: "Programmed basal, and basal between temp basals, use today's basal schedule for the whole period. Earlier changes to the schedule are not known.",
+                          bundle: .module, comment: "Note on the overview and insulin pages when the app has no history of basal schedules")
+        case let .history(changes, knownFromStart):
+            var sentences: [String] = []
+            if !changes.isEmpty {
+                sentences.append(String(localized: "The basal schedule changed during the period (changes: \(changes.count)). Programmed basal follows the schedule in force at the time.",
+                                        bundle: .module, comment: "Note on the overview and insulin pages; the argument is how many times the basal schedule changed"))
+            }
+            if !knownFromStart {
+                sentences.append(String(localized: "The schedule at the start of the period is not known; the earliest known one is used there.",
+                                        bundle: .module, comment: "Note on the overview and insulin pages when the basal schedule history starts inside the report period"))
+            }
+            return sentences.isEmpty ? nil : sentences.joined(separator: " ")
+        }
+    }
+
     /// What `section` carries above its content, warnings first.
     public func notes(for section: ReportSection) -> [ReportNote] {
         var notes: [ReportNote] = []
@@ -61,9 +84,12 @@ extension TherapyReport {
         if let warning = partialDayWarning(for: section) {
             notes.append(ReportNote(.warning, warning))
         }
-        // The overview says it in a few words under the number itself (`overviewMetrics`), so
-        // the page still fits one sheet.
+        // The overview says both in a few words under the numbers themselves (`overviewMetrics`),
+        // so the page still fits one sheet.
         if section == .insulinTotalDailyDose || section == .insulinBolusDistribution, let note = insulinDaysNote {
+            notes.append(ReportNote(.note, note))
+        }
+        if section == .insulinTotalDailyDose, summary.insulin.programmedBasalUnits != nil, let note = basalScheduleNote {
             notes.append(ReportNote(.note, note))
         }
         if section == .carbsTotals, let note = carbDaysNote {

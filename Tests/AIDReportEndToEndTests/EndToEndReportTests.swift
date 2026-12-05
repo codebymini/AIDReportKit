@@ -460,7 +460,7 @@ final class EndToEndReportTests: XCTestCase {
             "| eA1c | 6.7% (49 mmol/mol) |",
             "| Total daily dose | 37.3 U |",
             "| CGM coverage | 100% |",
-            "| Programmed basal per day | 24.0 U (Basal schedule) |",
+            "| Programmed basal per day | 24.0 U (Today's basal schedule, for the whole period) |",
             "| Delivered basal per day | 24.0 U (64% of total daily dose · 100% of programmed) |",
             // Glucose distribution
             "| Mean | 145 mg/dL |",
@@ -615,7 +615,7 @@ final class EndToEndReportTests: XCTestCase {
         let overview = try text(.overview)
         XCTAssertFalse(overview.contains("Golden"), "a preset's name is not printed")
         for expected in ["AID Therapy Report", "Time in range", "37.5%", "Below 25.0% · above 37.5%", "GRI", "100.0", "Zone E", "CV / SD", "54.8% / 79 mg/dL",
-                         "eA1c", "6.7%", "49 mmol/mol", "CGM coverage", "100%", "Total daily dose", "37.3 U", "Programmed basal per day", "Delivered basal per day",
+                         "eA1c", "6.7%", "49 mmol/mol", "CGM coverage", "100%", "Today's basal schedule, for the whole period", "Total daily dose", "37.3 U", "Programmed basal per day", "Delivered basal per day",
                          "24.0 U", "64% of total daily dose · 100% of programmed", "Glycemia Risk Index", "Zone A (0–20)", "Zone E (>80–100)",
                          "Hypoglycemia component (%)", "Hyperglycemia component (%)", "Dexcom G7", "Page 1 of \(ReportSection.allCases.count)"] {
             XCTAssertTrue(overview.contains(expected), "Overview page is missing: \(expected)")

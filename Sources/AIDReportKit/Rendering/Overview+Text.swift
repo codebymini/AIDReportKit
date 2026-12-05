@@ -44,7 +44,7 @@ extension TherapyReport {
              value: i.averageDailyProgrammedBasal.map(f.insulin) ?? "–",
              detail: i.averageDailyProgrammedBasal == nil
                  ? String(localized: "No basal schedule", bundle: .module, comment: "Under programmed basal when the app supplied no basal schedule")
-                 : String(localized: "Basal schedule", bundle: .module, comment: "Under programmed basal: where the number comes from")),
+                 : programmedBasalDetail),
             (label: String(localized: "Delivered basal per day", bundle: .module, comment: "Statistic label: basal actually delivered per day, temp basals and suspensions included"),
              value: f.insulin(i.averageDailyBasal),
              detail: deliveredBasalDetails(f).isEmpty ? nil : deliveredBasalDetails(f).joined(separator: " · ")),
@@ -62,6 +62,20 @@ extension TherapyReport {
                     ? String(localized: "below the \(f.percent(minimumGlucoseCoverage, decimals: 0)) minimum", bundle: .module,
                              comment: "After the CGM coverage on the overview when it is too low; the argument is the minimum coverage as a percentage")
                     : nil)
+    }
+
+    /// What stands under "Programmed basal per day": which basal schedule the number rests on.
+    private var programmedBasalDetail: String {
+        switch basalScheduleSource {
+        case .current:
+            return String(localized: "Today's basal schedule, for the whole period", bundle: .module,
+                          comment: "Under programmed basal when only the schedule in force now is known")
+        case let .history(changes, _) where !changes.isEmpty:
+            return String(localized: "Basal schedule in force at the time (changes: \(changes.count))", bundle: .module,
+                          comment: "Under programmed basal when the schedule changed during the report; the argument is how many times")
+        case .history, .none:
+            return String(localized: "Basal schedule", bundle: .module, comment: "Under programmed basal: where the number comes from")
+        }
     }
 
     /// What stands under "Delivered basal per day", on the overview and the Insulin page: basal as
