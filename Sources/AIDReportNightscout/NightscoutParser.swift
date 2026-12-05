@@ -109,8 +109,25 @@ public enum NightscoutParser {
     /// Basal schedule from `/api/v1/profile.json` (first document; `profileName` defaults to its `defaultProfile`).
     public static func basalSchedule(fromProfile data: Data, profileName: String? = nil) throws -> BasalSchedule? {
         let documents = try JSONDecoder().decode([ProfileDocument].self, from: data)
-        guard let document = documents.first,
-              let name = profileName ?? document.defaultProfile ?? document.store?.keys.sorted().first,
+        return documents.first.flatMap { basalSchedule(from: $0, profileName: profileName) }
+    }
+
+    /// Every basal schedule in a list of profile records (`/api/v1/profiles.json`), each from
+    /// the record's `startDate` on. Loop and Trio upload a new record whenever the settings
+    /// change, so the records are the history of the schedule. Records without a date or a basal
+    /// schedule are skipped; `nil` when none is left.
+    ///
+    /// AAPS switches between profiles with "Profile Switch" treatments instead; those are not read.
+    public static func basalScheduleHistory(fromProfiles data: Data, profileName: String? = nil) throws -> BasalScheduleHistory? {
+        let documents = try JSONDecoder().decode([ProfileDocument].self, from: data)
+        return BasalScheduleHistory(entries: documents.compactMap { document in
+            guard let start = document.resolvedStartDate, let schedule = basalSchedule(from: document, profileName: profileName) else { return nil }
+            return BasalScheduleHistory.Entry(start: start, schedule: schedule)
+        })
+    }
+
+    private static func basalSchedule(from document: ProfileDocument, profileName: String?) -> BasalSchedule? {
+        guard let name = profileName ?? document.defaultProfile ?? document.store?.keys.sorted().first,
               let store = document.store?[name],
               let basal = store.basal
         else { return nil }
@@ -396,4 +413,23 @@ private struct ProfileDocument: Decodable {
 
     let defaultProfile: String?
     let store: [String: Store]?
+    let startDate: String?
+    let createdAt: String?
+    let mills: Double?
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: DynamicKey.self)
+        defaultProfile = c.string("defaultProfile")
+        store = try? c.decodeIfPresent([String: Store].self, forKey: DynamicKey("store"))
+        startDate = c.string("startDate")
+        createdAt = c.string("created_at")
+        mills = c.double("mills")
+    }
+
+    /// When the record came into force.
+    var resolvedStartDate: Date? {
+        if let startDate, let date = NightscoutParser.parseDate(startDate) { return date }
+        if let mills, mills > 0 { return Date(timeIntervalSince1970: mills / 1000) }
+        return createdAt.flatMap(NightscoutParser.parseDate)
+    }
 }

@@ -134,7 +134,8 @@ XCTAssertEqual(failures, [])
   Statistics PDF export (nightscout/Trio#1777) and opens this report from the same button.
 - **LoopFollow**: holds only `downloadDays` of data in memory, so reports read Nightscout, with
   the same requests LoopFollow itself makes (token as a query item, no cached responses, the
-  profile in force now). The report keeps the looper's clock (see `reportTimeZone(profile:)`),
+  profile in force now), plus the site's profile records over the period as the basal schedule
+  history. The report keeps the looper's clock (see `reportTimeZone(profile:)`),
   so its days can differ from the Statistics screen, which keeps this device's. It also uses
   the consensus ranges rather than the screen's TIR/TITR/custom setting, and the sample standard
   deviation. Its existing `Stats/` TIR, AGP and GRI calculators can move onto AIDReportKit after

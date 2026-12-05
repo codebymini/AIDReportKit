@@ -69,7 +69,12 @@ Quality page carry a warning naming the short day(s) (`TherapyReport.partialDayW
   out.
 - **Delivered basal** is what was actually given: scheduled and temp basal, net of suspensions.
   The report shows it as a share of total daily dose and as a share of programmed basal.
-- **The schedule is the current one.** None of the apps keep a history of profile changes.
+- **Which schedule.** With `ReportOptions.basalScheduleHistory` each stretch of the period is
+  filled and compared with the schedule in force at the time. Nightscout keeps every profile
+  record Loop and Trio upload, so `NightscoutTherapyDataSource.basalScheduleHistory(in:)` gives
+  LoopFollow that history. Loop and Trio keep none themselves: they pass today's schedule, and
+  the report says so under "Programmed basal per day" and on the Insulin page
+  (`TherapyReport.basalScheduleSource`, `basalScheduleNote`).
 
 ## Nutrition
 
@@ -120,6 +125,8 @@ Nightscout is read the way LoopFollow reads it:
 - The token goes as a query item, and responses are never taken from cache.
 - The profile is the one in force now (`profiles.json` filtered on `startDate`, falling back to
   the newest record).
+- The basal schedule history is every profile record up to the end of the period (at most 200,
+  newest first). AAPS "Profile Switch" treatments are not read.
 - Pump suspensions are taken from Loop's "Suspend Pump" / "Resume Pump" treatments and from
   Trio's "PumpSuspend" / "PumpResume" notes. One whose resume never reached the site ends at the
   next temp basal.
