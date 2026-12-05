@@ -105,6 +105,14 @@ They are the settings in force when the report is made: none of the apps keep a 
 changes. Loop maps LoopKit's `TherapySettings`, Trio its stored settings files and preferences,
 LoopFollow the followed site's Nightscout profile.
 
+## Mixed units
+
+A dataset delivered wholly in mmol/L is caught by its median and gives no glucose statistics.
+Single stray values are caught by their neighbours (`UnitMix`): a sensor reading below 39 mg/dL
+is taken as mmol/L when getting to it from the reading next to it is faster than glucose moves,
+while the same value read as mmol/L fits. Such readings are reported as errors and left out,
+never converted. A low value is not rejected for being low: a fall that glucose can make is kept.
+
 ## Reading Nightscout
 
 Nightscout is read the way LoopFollow reads it:

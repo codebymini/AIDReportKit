@@ -16,10 +16,15 @@ public struct DatasetSanitizer: Sendable {
         let c = configuration
         let latest = now.addingTimeInterval(c.futureTolerance)
 
+        let plausible = dataset.glucose.filter {
+            $0.date <= latest && $0.mgdL >= c.minimumPlausibleGlucose && $0.mgdL <= c.maximumPlausibleGlucose
+        }
+        // Readings that only make sense as mmol/L are dropped, not converted: which unit a value
+        // was meant in is the adapter's to get right, and a guess would put invented lows or
+        // highs in the report. They are reported as errors.
+        let strayMmol = Set(UnitMix.likelyMmolL(plausible, configuration: c))
         let glucose = Dedupe.glucose(
-            dataset.glucose.filter {
-                $0.date <= latest && $0.mgdL >= c.minimumPlausibleGlucose && $0.mgdL <= c.maximumPlausibleGlucose
-            },
+            strayMmol.isEmpty ? plausible : plausible.filter { !strayMmol.contains($0) },
             window: c.duplicateWindow
         ).kept
 

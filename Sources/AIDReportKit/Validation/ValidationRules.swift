@@ -38,6 +38,12 @@ public struct GlucoseValueRule: ValidationRule {
                                           String(localized: "Median sensor glucose is below 30; values look like mmol/L delivered as mg/dL", bundle: .module,
                                                  comment: "Validation error: the data source sent mmol/L values where mg/dL were expected")))
         }
+        issues += UnitMix.likelyMmolL(dataset.glucose, configuration: c).map {
+            ValidationIssue(.glucoseLikelyMmolL, .error,
+                            String(localized: "Sensor glucose \(number($0.mgdL, 1)) between ordinary readings looks like mmol/L delivered as mg/dL; it is left out", bundle: .module,
+                                   comment: "Validation error: one reading among mg/dL readings only makes sense as mmol/L; the argument is the value"),
+                            date: $0.date, sourceID: $0.sourceID)
+        }
         return issues
     }
 }

@@ -613,6 +613,9 @@
     "Sensor gap of %@" : {
       "comment" : "Validation note; the argument is a duration"
     },
+    "Sensor glucose %@ between ordinary readings looks like mmol/L delivered as mg/dL; it is left out" : {
+      "comment" : "Validation error: one reading among mg/dL readings only makes sense as mmol/L; the argument is the value"
+    },
     "Setting" : {
       "comment" : "Table column header: the name of a therapy setting"
     },
