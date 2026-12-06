@@ -25,7 +25,15 @@ Examples below are from 14 days of synthetic data. [`sample-report.pdf`](sample-
 Small numbers (14 pt values, 8.5 pt labels, fixed sizes so it reads the same rendered on an iPhone
 as on a Mac).
 
-**Glucose** (four tiles in a row)
+**Notes above the content.** Any page can open with sentences about what its numbers rest on
+(`TherapyReport.notes(for:)`): a warning sign and "CGM coverage is 39% of the period, below the
+70% needed for reliable statistics…" on the Overview, every glucose page and Data Quality when
+coverage is under 70%; the partial-day warning on per-day pages; and, without a sign, how many
+days insulin or carbs are averaged over (Insulin and Nutrition pages) and which basal schedule
+programmed basal uses (Insulin page).
+
+**Glucose** (four tiles in a row; "CGM coverage 99%" stands at the end of the heading row, followed
+by "below the 70% minimum" when it is)
 
 | Tile | Value | Line under it |
 | --- | --- | --- |
@@ -46,8 +54,8 @@ as on a Mac).
 
 | Tile | Value | Line under it |
 | --- | --- | --- |
-| Total daily dose | 39.5 U | |
-| Programmed basal per day | 19.2 U | Basal schedule, or "No basal schedule" with value "–" |
+| Total daily dose | 39.5 U | "Over 10 of 30 days" when some days have no insulin records |
+| Programmed basal per day | 19.2 U | "Today's basal schedule, for the whole period", "Basal schedule in force at the time (changes: 2)" with a history, or "No basal schedule" with value "–" |
 | Delivered basal per day | 19.0 U | 48% of total daily dose · 99% of programmed |
 
 ## 2. Glucose Distribution (default)

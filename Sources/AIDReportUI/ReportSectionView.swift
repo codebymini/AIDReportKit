@@ -16,10 +16,12 @@ public struct ReportSectionView: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let warning = report.partialDayWarning(for: section) {
+            ForEach(report.notes(for: section), id: \.self) { note in
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(ReportColors.veryHigh)
-                    Text(warning).fixedSize(horizontal: false, vertical: true)
+                    if note.kind == .warning {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(ReportColors.veryHigh)
+                    }
+                    Text(note.text).fixedSize(horizontal: false, vertical: true)
                 }
                 .font(.caption)
                 .foregroundStyle(ReportColors.secondaryInk)
@@ -313,7 +315,8 @@ struct OverviewPage: View {
         let f = ReportFormatter(report: report)
         let metrics = report.overviewMetrics(f)
         VStack(alignment: .leading, spacing: 22) {
-            group(String(localized: "Glucose", bundle: .module, comment: "Overview page heading above the glucose numbers")) {
+            group(String(localized: "Glucose", bundle: .module, comment: "Overview page heading above the glucose numbers"),
+                  trailing: report.overviewCoverage(f)) {
                 if let g = report.summary.glucose, !metrics.glucose.isEmpty {
                     tiles(metrics.glucose)
                     TimeInRangeStrip(tir: g.timeInRanges, thresholds: report.thresholds, formatter: f)
@@ -360,23 +363,34 @@ struct OverviewPage: View {
         }
     }
 
-    private func group(_ title: String, @ViewBuilder content: () -> some View) -> some View {
+    /// `trailing` stands at the end of the heading row: what the numbers below rest on.
+    private func group(_ title: String, trailing: TherapyReport.OverviewMetric? = nil, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(Self.headingFont)
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                Text(title).font(Self.headingFont)
+                Spacer(minLength: 8)
+                if let trailing {
+                    Text(trailing.label).font(Self.labelFont).foregroundStyle(Color.gray)
+                    Text(trailing.value).font(Self.headingFont).monospacedDigit()
+                    if let detail = trailing.detail {
+                        Text(detail).font(Self.labelFont).foregroundStyle(Color.gray)
+                    }
+                }
+            }
             content()
         }
     }
 
     /// Rows of `columns` equal tiles, so glucose and insulin numbers line up in the same columns.
-    private func tiles(_ metrics: [TherapyReport.OverviewMetric]) -> some View {
+    private func tiles(_ metrics: [TherapyReport.OverviewMetric], columns: Int = OverviewPage.columns) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            ForEach(Array(stride(from: 0, to: metrics.count, by: Self.columns)), id: \.self) { start in
-                let row = Array(metrics[start ..< min(start + Self.columns, metrics.count)])
+            ForEach(Array(stride(from: 0, to: metrics.count, by: columns)), id: \.self) { start in
+                let row = Array(metrics[start ..< min(start + columns, metrics.count)])
                 HStack(alignment: .top, spacing: 14) {
                     ForEach(row.indices, id: \.self) { index in
                         tile(row[index])
                     }
-                    ForEach(row.count ..< Self.columns, id: \.self) { _ in
+                    ForEach(row.count ..< columns, id: \.self) { _ in
                         Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
                     }
                 }

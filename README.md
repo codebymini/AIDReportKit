@@ -82,7 +82,10 @@ let definition = ReportDefinition(
                .insulinTotalDailyDose, .carbsTotals, .dataQuality]
 )
 let profile = try await nightscout.profile()
-let options = ReportOptions(basalSchedule: profile.basalSchedule, therapySettings: profile.therapySettings)
+// Every basal schedule the site has had over the period, so days before a change are counted
+// with the schedule in force then. Without it the report uses today's schedule and says so.
+let history = try? await nightscout.basalScheduleHistory(in: definition.range.resolve())
+let options = ReportOptions(basalSchedule: profile.basalSchedule, basalScheduleHistory: history, therapySettings: profile.therapySettings)
 let report = try await AIDReport.generate(definition, from: source, options: options)
 
 let markdown = MarkdownReportRenderer().render(report)

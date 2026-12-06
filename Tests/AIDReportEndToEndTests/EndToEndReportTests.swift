@@ -75,12 +75,14 @@ final class EndToEndReportTests: XCTestCase {
         XCTAssertEqual(i.basalFraction, basal / (basal + bolusTotal), accuracy: accuracy, file: file, line: line)
     }
 
-    private func assertCarbs(_ c: CarbStatistics, fatProteinEquivalent: Double = 15, file: StaticString = #filePath, line: UInt = #line) {
+    /// - Parameter days: The days with entries, which per-day averages divide by.
+    private func assertCarbs(_ c: CarbStatistics, fatProteinEquivalent: Double = 15, days: Double = 2, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertEqual(c.totalGrams, 230, accuracy: accuracy, file: file, line: line)
         XCTAssertEqual(c.entryCount, 4, file: file, line: line)
         XCTAssertEqual(c.averagePerEntry, 57.5, accuracy: accuracy, file: file, line: line)
         XCTAssertEqual(c.largestEntry, 80, file: file, line: line)
-        XCTAssertEqual(c.averageDailyGrams, 115, accuracy: accuracy, file: file, line: line)
+        XCTAssertEqual(c.daysWithData, days, accuracy: accuracy, file: file, line: line)
+        XCTAssertEqual(c.averageDailyGrams, 230 / days, accuracy: accuracy, file: file, line: line)
         XCTAssertEqual(c.fatProteinEquivalentGrams, fatProteinEquivalent, accuracy: accuracy, file: file, line: line)
     }
 
@@ -401,7 +403,9 @@ final class EndToEndReportTests: XCTestCase {
 
         // The totals do not depend on the clock…
         try assertGlucose(report.summary.glucose)
-        assertCarbs(report.summary.carbs)
+        // On the looper's clock the period ends with one hour of a third day, which has no carb
+        // entries: the averages rest on the 23 + 24 hours of the two days that do.
+        assertCarbs(report.summary.carbs, days: 47.0 / 24)
         // …but days, times of day and printed times are the looper's.
         XCTAssertEqual(report.source.timeZone, stockholm)
         let dayLengths: [TimeInterval] = report.daily.map { $0.interval.duration }
@@ -454,7 +458,8 @@ final class EndToEndReportTests: XCTestCase {
             "| CV / SD | 54.8% / 79 mg/dL |",
             "| eA1c | 6.7% (49 mmol/mol) |",
             "| Total daily dose | 37.3 U |",
-            "| Programmed basal per day | 24.0 U (Basal schedule) |",
+            "| CGM coverage | 100% |",
+            "| Programmed basal per day | 24.0 U (Today's basal schedule, for the whole period) |",
             "| Delivered basal per day | 24.0 U (64% of total daily dose · 100% of programmed) |",
             // Glucose distribution
             "| Mean | 145 mg/dL |",
@@ -561,6 +566,86 @@ final class EndToEndReportTests: XCTestCase {
         XCTAssertTrue(markdown.contains("In range (3.9–10.0)"))
     }
 
+    @MainActor
+    func testPDFInMmolCarriesNoMgdL() async throws {
+        guard #available(iOS 16.0, macOS 13.0, *) else { throw XCTSkip("Requires iOS 16 / macOS 13") }
+        // The same scenario for a user who reads mmol/L, with settings on the Settings page.
+        var options = self.options
+        options.therapySettings = TherapySettingsSnapshot(
+            insulinSensitivities: [.init(startOffset: 0, value: 54)],
+            targets: [.init(startOffset: 0, low: 99, high: 108)]
+        )
+        let report = try await AIDReport.generate(definition, from: StaticTherapyDataSource(S.dataset(unit: .mmolL)), options: options, now: S.end)
+        let document = try XCTUnwrap(PDFDocument(data: try PDFReportExporter.render(report)))
+        XCTAssertEqual(document.pageCount, ReportSection.allCases.count)
+        func text(_ section: ReportSection) throws -> String {
+            let index = try XCTUnwrap(report.renderableSections.firstIndex(of: section))
+            return try XCTUnwrap(document.page(at: index)?.string)
+        }
+        // Every page says the unit, and no page prints a glucose value in mg/dL.
+        for section in report.renderableSections {
+            let page = try text(section)
+            XCTAssertTrue(page.contains("Units: mmol/L"), "\(section) does not name the unit")
+            XCTAssertFalse(page.contains("mg/dL"), "\(section) prints mg/dL in an mmol/L report")
+            XCTAssertTrue(page.contains("Page "), "\(section) lost its footer: the page overflows")
+        }
+        let overview = try text(.overview)
+        // 79 mg/dL of SD is 4.4 mmol/L; percentages, GRI and eA1c do not change with the unit.
+        for expected in ["37.5%", "Below 25.0% · above 37.5%", "54.8% / 4.4 mmol/L", "6.7%", "49 mmol/mol", "Zone E", "CGM coverage", "100%",
+                         "Very low (<3.0)", "Low (3.0–<3.9)", "In range (3.9–10.0)", "High (>10.0–13.9)", "Very high (>13.9)", "(mmol/L)"] {
+            XCTAssertTrue(overview.contains(expected), "Overview page is missing: \(expected)")
+        }
+        let distribution = try text(.glucoseDistribution)
+        // Mean 145 mg/dL, median 125, lowest 50, highest 300.
+        for expected in ["8.0 mmol/L", "6.9 mmol/L", "4.4 mmol/L", "2.8 / 16.7", "In range (3.9–10.0)", "Tight range (3.9–7.8)", "37.5%"] {
+            XCTAssertTrue(distribution.contains(expected), "Distribution page is missing: \(expected)")
+        }
+        let heatmap = try text(.glucoseHeatmapByDay)
+        for expected in ["8.3 mmol/L", "7.8 mmol/L", "In range (3.9–10.0)"] { // the days' means, 150 and 140 mg/dL
+            XCTAssertTrue(heatmap.contains(expected), "Heatmap page is missing: \(expected)")
+        }
+        XCTAssertTrue(try text(.ambulatoryGlucoseProfile).contains("mmol/L"))
+        let settings = try text(.therapySettings)
+        for expected in ["3.0", "5.5", "6.0"] { // ISF 54 mg/dL per U, target 99–108 mg/dL
+            XCTAssertTrue(settings.contains(expected), "Settings page is missing: \(expected)")
+        }
+    }
+
+    @MainActor
+    func testPDFWarnsAboutLowCoverageAndSaysWhatAveragesRestOn() async throws {
+        guard #available(iOS 16.0, macOS 13.0, *) else { throw XCTSkip("Requires iOS 16 / macOS 13") }
+        // The scenario without its first day of glucose, insulin and carbs: half the period.
+        var data = S.dataset()
+        data.glucose.removeAll { $0.date < S.at(day: 1, 0) }
+        data.insulin.removeAll { $0.start < S.at(day: 1, 0) }
+        data.carbs.removeAll { $0.date < S.at(day: 1, 0) }
+        let report = try await AIDReport.generate(definition, from: StaticTherapyDataSource(data), options: options, now: S.end)
+        XCTAssertEqual(report.summary.glucose?.coverage ?? 0, 0.5, accuracy: accuracy)
+        XCTAssertEqual(report.summary.insulin.daysWithData, 1, accuracy: accuracy)
+        XCTAssertEqual(report.summary.carbs.averageDailyGrams, 50, accuracy: accuracy) // 50 g on the one day logged
+
+        let document = try XCTUnwrap(PDFDocument(data: try PDFReportExporter.render(report)))
+        func text(_ section: ReportSection) throws -> String {
+            let index = try XCTUnwrap(report.renderableSections.firstIndex(of: section))
+            return try XCTUnwrap(document.page(at: index)?.string)
+        }
+        func flat(_ text: String) -> String { text.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+        let warning = "CGM coverage is 50% of the period, below the 70% needed for reliable statistics."
+        for section in report.renderableSections {
+            let page = flat(try text(section))
+            let expected = section == .overview || section == .dataQuality || section.category == .glucose
+            XCTAssertEqual(page.contains(warning), expected, "\(section)")
+            XCTAssertTrue(page.contains("Page "), "\(section) lost its footer: the page overflows")
+        }
+        let overview = flat(try text(.overview))
+        for expected in ["CGM coverage 50% below the 70% minimum", "Over 1 of 2 days", "Today's basal schedule, for the whole period"] {
+            XCTAssertTrue(overview.contains(expected), "Overview page is missing: \(expected)")
+        }
+        XCTAssertTrue(flat(try text(.insulinTotalDailyDose)).contains("Insulin per day is averaged over the days with insulin records: 1 of 2 days in the period."))
+        XCTAssertTrue(flat(try text(.insulinTotalDailyDose)).contains("use today's basal schedule for the whole period"))
+        XCTAssertTrue(flat(try text(.carbsTotals)).contains("averaged over the days with entries: 1 of 2 days in the period."))
+    }
+
     func testDailyCSVRows() async throws {
         let rows = CSVExporter().daily(try await goldenReport()).split(separator: "\n").map { $0.split(separator: ",", omittingEmptySubsequences: false).map(String.init) }
         XCTAssertEqual(rows.count, 3)
@@ -609,7 +694,7 @@ final class EndToEndReportTests: XCTestCase {
         let overview = try text(.overview)
         XCTAssertFalse(overview.contains("Golden"), "a preset's name is not printed")
         for expected in ["AID Therapy Report", "Time in range", "37.5%", "Below 25.0% · above 37.5%", "GRI", "100.0", "Zone E", "CV / SD", "54.8% / 79 mg/dL",
-                         "eA1c", "6.7%", "49 mmol/mol", "Total daily dose", "37.3 U", "Programmed basal per day", "Delivered basal per day",
+                         "eA1c", "6.7%", "49 mmol/mol", "CGM coverage", "100%", "Today's basal schedule, for the whole period", "Total daily dose", "37.3 U", "Programmed basal per day", "Delivered basal per day",
                          "24.0 U", "64% of total daily dose · 100% of programmed", "Glycemia Risk Index", "Zone A (0–20)", "Zone E (>80–100)",
                          "Hypoglycemia component (%)", "Hyperglycemia component (%)", "Dexcom G7", "Page 1 of \(ReportSection.allCases.count)"] {
             XCTAssertTrue(overview.contains(expected), "Overview page is missing: \(expected)")

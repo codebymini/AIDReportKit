@@ -27,7 +27,8 @@ public struct AGPProfile: Hashable, Codable, Sendable {
         calendar.timeZone = timeZone
         let bucketCount = Int((1440.0 / Double(size)).rounded(.up))
         var values = Array(repeating: [Double](), count: bucketCount)
-        for reading in readings where reading.kind == .sensor {
+        // One value per five minutes of time, so every stretch of the day weighs the same.
+        for reading in GlucoseSlots.slots(readings) {
             let parts = calendar.dateComponents([.hour, .minute], from: reading.date)
             let minute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
             values[min(minute / size, bucketCount - 1)].append(reading.mgdL)

@@ -36,17 +36,46 @@ extension TherapyReport {
         let insulin: [OverviewMetric] = [
             (label: String(localized: "Total daily dose", bundle: .module, comment: "Statistic label: average insulin per day, basal and bolus"),
              value: f.insulin(i.averageDailyDose),
-             detail: nil),
+             detail: i.hasDaysWithoutData && i.daysWithData > 0
+                 ? String(localized: "Over \(f.number(i.daysWithData, decimals: 0)) of \(f.number(i.days, decimals: 0)) days", bundle: .module,
+                          comment: "Under total daily dose when some days have no insulin records; arguments are the days with insulin data and the days in the report")
+                 : nil),
             (label: String(localized: "Programmed basal per day", bundle: .module, comment: "Statistic label: basal the basal schedule would deliver per day"),
              value: i.averageDailyProgrammedBasal.map(f.insulin) ?? "–",
              detail: i.averageDailyProgrammedBasal == nil
                  ? String(localized: "No basal schedule", bundle: .module, comment: "Under programmed basal when the app supplied no basal schedule")
-                 : String(localized: "Basal schedule", bundle: .module, comment: "Under programmed basal: where the number comes from")),
+                 : programmedBasalDetail),
             (label: String(localized: "Delivered basal per day", bundle: .module, comment: "Statistic label: basal actually delivered per day, temp basals and suspensions included"),
              value: f.insulin(i.averageDailyBasal),
              detail: deliveredBasalDetails(f).isEmpty ? nil : deliveredBasalDetails(f).joined(separator: " · ")),
         ]
         return (glucose, insulin)
+    }
+
+    /// How much of the period the glucose numbers rest on, for the overview: the share of time
+    /// with sensor glucose, and the minimum when it is below it. `nil` without sensor data.
+    public func overviewCoverage(_ f: ReportFormatter) -> OverviewMetric? {
+        guard let g = summary.glucose else { return nil }
+        return (label: String(localized: "CGM coverage", bundle: .module, comment: "Statistic label: share of time with sensor readings"),
+                value: f.percent(g.coverage, decimals: 0),
+                detail: hasLowGlucoseCoverage
+                    ? String(localized: "below the \(f.percent(minimumGlucoseCoverage, decimals: 0)) minimum", bundle: .module,
+                             comment: "After the CGM coverage on the overview when it is too low; the argument is the minimum coverage as a percentage")
+                    : nil)
+    }
+
+    /// What stands under "Programmed basal per day": which basal schedule the number rests on.
+    private var programmedBasalDetail: String {
+        switch basalScheduleSource {
+        case .current:
+            return String(localized: "Today's basal schedule, for the whole period", bundle: .module,
+                          comment: "Under programmed basal when only the schedule in force now is known")
+        case let .history(changes, _) where !changes.isEmpty:
+            return String(localized: "Basal schedule in force at the time (changes: \(changes.count))", bundle: .module,
+                          comment: "Under programmed basal when the schedule changed during the report; the argument is how many times")
+        case .history, .none:
+            return String(localized: "Basal schedule", bundle: .module, comment: "Under programmed basal: where the number comes from")
+        }
     }
 
     /// What stands under "Delivered basal per day", on the overview and the Insulin page: basal as

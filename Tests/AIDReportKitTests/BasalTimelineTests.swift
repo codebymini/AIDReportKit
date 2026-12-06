@@ -53,4 +53,64 @@ final class BasalTimelineTests: XCTestCase {
         XCTAssertEqual(doses.reduce(0) { $0 + $1.units }, 3, accuracy: 1e-9)
         XCTAssertEqual(BasalTimeline.coverage(doses, in: DateInterval(start: t0, duration: 2 * hour)), 1, accuracy: 1e-9)
     }
+
+    // MARK: - Basal schedule history
+
+    func testHistoryUsesTheScheduleInForceAtTheTime() throws {
+        let old = try XCTUnwrap(BasalSchedule(entries: [.init(startOffset: 0, ratePerHour: 0.5)], timeZone: utc))
+        let new = try XCTUnwrap(BasalSchedule(entries: [.init(startOffset: 0, ratePerHour: 1), .init(startOffset: 12 * hour, ratePerHour: 2)], timeZone: utc))
+        let change = t0 + day + 6 * hour
+        // Given out of order, with the new schedule uploaded a second time unchanged.
+        let history = try XCTUnwrap(BasalScheduleHistory(entries: [
+            .init(start: change + day, schedule: new), .init(start: change, schedule: new), .init(start: t0 - 30 * day, schedule: old),
+        ]))
+        XCTAssertEqual(history.entries.map(\.start), [t0 - 30 * day, change], "an unchanged schedule is not a change")
+        XCTAssertEqual(history.current, new)
+        XCTAssertEqual(history.schedule(at: change - 1), old)
+        XCTAssertEqual(history.schedule(at: change), new)
+        XCTAssertEqual(history.schedule(at: t0 - 60 * day), old, "before the first known schedule, that one is assumed")
+        XCTAssertFalse(history.isKnown(at: t0 - 60 * day))
+
+        let interval = DateInterval(start: t0, duration: 2 * day)
+        XCTAssertEqual(history.changes(in: interval), [change])
+        let doses = history.doses(in: interval)
+        // 30 h at 0.5, then day 2: 06–12 at 1 and 12–24 at 2.
+        XCTAssertEqual(doses.reduce(0) { $0 + $1.units }, 15 + 6 + 24, accuracy: 1e-9)
+        XCTAssertEqual(doses.first?.start, t0)
+        XCTAssertEqual(doses.last?.end, interval.end)
+        XCTAssertNil(BasalScheduleHistory(entries: []))
+    }
+
+    func testReportCountsEachDayWithItsOwnSchedule() throws {
+        // The basal rate was doubled at the start of the second day. With today's schedule alone
+        // the first day would be filled and compared with 48 U instead of 24 U.
+        let old = try XCTUnwrap(BasalSchedule(entries: [.init(startOffset: 0, ratePerHour: 1)], timeZone: utc))
+        let new = try XCTUnwrap(BasalSchedule(entries: [.init(startOffset: 0, ratePerHour: 2)], timeZone: utc))
+        let interval = DateInterval(start: t0, duration: 2 * day)
+        let data = dataset(interval, glucose: readings([Double](repeating: 120, count: 577)))
+        let history = try XCTUnwrap(BasalScheduleHistory(entries: [.init(start: t0 - day, schedule: old), .init(start: t0 + day, schedule: new)]))
+
+        let withHistory = ReportBuilder(options: ReportOptions(basalSchedule: new, basalScheduleHistory: history)).build(.standard, from: data, now: interval.end + 300)
+        XCTAssertEqual(withHistory.daily.map(\.insulin.basalUnits), [24, 48])
+        XCTAssertEqual(withHistory.daily.map { $0.insulin.programmedBasalUnits ?? 0 }, [24, 48])
+        XCTAssertEqual(withHistory.summary.insulin.averageDailyProgrammedBasal ?? 0, 36, accuracy: 1e-9)
+        XCTAssertEqual(withHistory.basalScheduleSource, .history(changes: [t0 + day], knownFromStart: true))
+        XCTAssertEqual(withHistory.basalScheduleNote, "The basal schedule changed during the period (changes: 1). Programmed basal follows the schedule in force at the time.")
+        XCTAssertEqual(withHistory.settings?.basalSchedule, new, "the Settings page shows the schedule in force now")
+        let f = ReportFormatter(report: withHistory)
+        XCTAssertEqual(withHistory.overviewMetrics(f).insulin[1].detail, "Basal schedule in force at the time (changes: 1)")
+
+        let withoutHistory = ReportBuilder(options: ReportOptions(basalSchedule: new)).build(.standard, from: data, now: interval.end + 300)
+        XCTAssertEqual(withoutHistory.daily.map(\.insulin.basalUnits), [48, 48])
+        XCTAssertEqual(withoutHistory.basalScheduleSource, .current)
+        XCTAssertEqual(withoutHistory.overviewMetrics(f).insulin[1].detail, "Today's basal schedule, for the whole period")
+        XCTAssertTrue(withoutHistory.notes(for: .insulinTotalDailyDose).contains(ReportNote(.note, "Programmed basal, and basal between temp basals, use today's basal schedule for the whole period. Earlier changes to the schedule are not known.")))
+
+        // A history that starts inside the period says so.
+        let late = try XCTUnwrap(BasalScheduleHistory(entries: [.init(start: t0 + day, schedule: new)]))
+        let lateReport = ReportBuilder(options: ReportOptions(basalScheduleHistory: late)).build(.standard, from: data, now: interval.end + 300)
+        XCTAssertEqual(lateReport.basalScheduleSource, .history(changes: [], knownFromStart: false))
+        XCTAssertEqual(lateReport.basalScheduleNote, "The schedule at the start of the period is not known; the earliest known one is used there.")
+        XCTAssertEqual(ReportBuilder().build(.standard, from: data, now: interval.end + 300).basalScheduleSource, BasalScheduleSource.none)
+    }
 }

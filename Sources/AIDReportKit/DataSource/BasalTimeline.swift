@@ -68,7 +68,7 @@ public enum BasalTimeline {
     public static func fillingGaps(
         _ doses: [InsulinDose],
         in interval: DateInterval,
-        with schedule: BasalSchedule,
+        with schedule: any BasalRateSource,
         minimumGap: TimeInterval = 60
     ) -> [InsulinDose] {
         let fill = gaps(in: interval, covered: coveredIntervals(doses), minimumDuration: minimumGap)
