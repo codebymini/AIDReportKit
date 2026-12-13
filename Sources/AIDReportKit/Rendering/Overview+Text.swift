@@ -78,14 +78,20 @@ extension TherapyReport {
         }
     }
 
+    /// `units` of insulin as a share of all insulin: "21% of total daily dose". `nil` without insulin.
+    public func shareOfTotalDailyDose(_ units: Double, _ f: ReportFormatter) -> String? {
+        let total = summary.insulin.totalUnits
+        guard total > 0 else { return nil }
+        return String(localized: "\(f.percent(units / total, decimals: 0)) of total daily dose", bundle: .module,
+                      comment: "Under delivered basal, or manual, automatic or external bolus: that insulin as a share of all insulin")
+    }
+
     /// What stands under "Delivered basal per day", on the overview and the Insulin page: basal as
     /// a share of all insulin, then delivered as a share of programmed when there is a basal
     /// schedule. Both are named, so neither percentage is taken for the other. Empty without insulin.
     public func deliveredBasalDetails(_ f: ReportFormatter) -> [String] {
         let i = summary.insulin
-        guard i.totalUnits > 0 else { return [] }
-        let share = String(localized: "\(f.percent(i.basalFraction, decimals: 0)) of total daily dose", bundle: .module,
-                           comment: "Under delivered basal: basal as a share of all insulin")
+        guard let share = shareOfTotalDailyDose(i.basalUnits, f) else { return [] }
         guard let delivered = i.deliveredBasalFraction else { return [share] }
         let programmed = String(localized: "\(f.percent(delivered, decimals: 0)) of programmed", bundle: .module,
                                 comment: "Under delivered basal: delivered as a share of programmed basal")

@@ -118,8 +118,14 @@ enum Labels {
     static var high: String { String(localized: "High", bundle: .module, comment: "Glucose band, short") }
     static var veryHigh: String { String(localized: "Very high", bundle: .module, comment: "Glucose band, short") }
 
+    static var manualBolusPerDay: String {
+        String(localized: "Manual bolus per day", bundle: .module, comment: "Statistic label: average user-given bolus units per day")
+    }
     static var automaticBolusPerDay: String {
         String(localized: "Automatic bolus per day", bundle: .module, comment: "Statistic label: average SMB / automatic bolus units per day")
+    }
+    static var externalBolusPerDay: String {
+        String(localized: "External bolus per day", bundle: .module, comment: "Statistic label: average units per day not delivered by the pump")
     }
     static var carbEntriesPerDay: String {
         String(localized: "Carb entries per day", bundle: .module, comment: "Statistic label: average number of carb entries per day")
@@ -1084,6 +1090,19 @@ struct GRIRiskGrid: View {
 struct TotalDailyDosePage: View {
     let report: TherapyReport
 
+    /// Manual and automatic boluses per day, with their units for the share of all insulin;
+    /// external only when there is some.
+    static func bolusKinds(_ s: InsulinStatistics, _ f: ReportFormatter) -> [(label: String, value: String, units: Double)] {
+        var kinds = [
+            (label: Labels.manualBolusPerDay, value: f.insulin(s.averageDailyManualBolus), units: s.manualBolusUnits),
+            (label: Labels.automaticBolusPerDay, value: f.insulin(s.averageDailyAutomaticBolus), units: s.automaticBolusUnits),
+        ]
+        if s.externalBolusUnits > 0 {
+            kinds.append((label: Labels.externalBolusPerDay, value: f.insulin(s.averageDailyExternalBolus), units: s.externalBolusUnits))
+        }
+        return kinds
+    }
+
     private struct Part: Identifiable {
         let day: Date
         let kind: String
@@ -1100,6 +1119,7 @@ struct TotalDailyDosePage: View {
             [Part(day: d.day, kind: basal, units: d.insulin.basalUnits),
              Part(day: d.day, kind: bolus, units: d.insulin.bolusUnits)]
         }
+        let bolusKinds = Self.bolusKinds(s, f)
         VStack(alignment: .leading, spacing: 18) {
             // Named as on the overview, so the same number reads the same on both pages.
             MetricGrid(metrics: [
@@ -1110,13 +1130,15 @@ struct TotalDailyDosePage: View {
                 (String(localized: "Programmed basal per day", bundle: .module, comment: "Statistic label: basal the basal schedule would deliver per day"), s.averageDailyProgrammedBasal.map(f.insulin) ?? "–"),
                 (String(localized: "Bolus per day", bundle: .module, comment: "Statistic label: average bolus insulin per day"), f.insulin(s.averageDailyBolus)),
                 (String(localized: "Suspended per day", bundle: .module, comment: "Statistic label: average pump suspension time per day"), f.duration(s.averageDailySuspendedDuration)),
-            ], details: [
+            ] + bolusKinds.map { ($0.label, $0.value) }, details: bolusKinds.enumerated().reduce(into: [
                 1: report.medianDailyDose.map {
                     String(localized: "Over \($0.days) whole days", bundle: .module,
                            comment: "Under the median total daily dose: how many whole days with insulin records it rests on")
                 } ?? "",
                 2: report.deliveredBasalDetails(f).joined(separator: "\n"),
-            ].filter { !$0.value.isEmpty }, compact: true)
+            ]) { details, kind in
+                details[6 + kind.offset] = report.shareOfTotalDailyDose(kind.element.units, f) ?? ""
+            }.filter { !$0.value.isEmpty }, compact: true)
             Chart(parts) { part in
                 BarMark(x: .value(plotLabel("Day"), part.day, unit: .day, calendar: report.dayCalendar), y: .value(plotLabel("Units"), part.units))
                     .foregroundStyle(by: .value(plotLabel("Type"), part.kind))
@@ -1306,9 +1328,9 @@ struct BolusDistributionPage: View {
         }
         VStack(alignment: .leading, spacing: 20) {
             MetricGrid(metrics: [
-                (String(localized: "Manual bolus per day", bundle: .module, comment: "Statistic label: average user-given bolus units per day"), f.insulin(s.averageDailyManualBolus)),
+                (Labels.manualBolusPerDay, f.insulin(s.averageDailyManualBolus)),
                 (Labels.automaticBolusPerDay, f.insulin(s.averageDailyAutomaticBolus)),
-                (String(localized: "External bolus per day", bundle: .module, comment: "Statistic label: average units per day not delivered by the pump"), f.insulin(s.averageDailyExternalBolus)),
+                (Labels.externalBolusPerDay, f.insulin(s.averageDailyExternalBolus)),
                 (String(localized: "Boluses per day", bundle: .module, comment: "Statistic label: average number of boluses per day"), f.number(s.averageDailyBolusCount)),
                 (String(localized: "Automatic boluses per day", bundle: .module, comment: "Statistic label: average number of automatic boluses per day"), f.number(s.averageDailyAutomaticBolusCount)),
             ])

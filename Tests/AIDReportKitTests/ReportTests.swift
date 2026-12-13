@@ -85,6 +85,25 @@ final class ReportTests: XCTestCase {
         XCTAssertTrue(MarkdownReportRenderer().render(report).contains("Median 20.0 U per day over 3 whole days."))
     }
 
+    func testBolusKindsAsSharesOfTotalDailyDose() {
+        let insulin: [InsulinDose] = [
+            .basal(start: t0, end: t0 + day, ratePerHour: 0.5), // 12 U
+            .bolus(at: t0 + 8 * hour, units: 4),
+            .bolus(at: t0 + 9 * hour, units: 2, isAutomatic: true),
+            .bolus(at: t0 + 12 * hour, units: 2, isExternal: true),
+        ]
+        let report = ReportBuilder().build(.standard, from: dataset(insulin: insulin), now: t0 + day)
+        let f = ReportFormatter(report: report)
+        XCTAssertEqual(report.shareOfTotalDailyDose(report.summary.insulin.manualBolusUnits, f), "20% of total daily dose")
+        XCTAssertEqual(report.deliveredBasalDetails(f).first, "60% of total daily dose")
+        let markdown = MarkdownReportRenderer().render(report)
+        XCTAssertTrue(markdown.contains("Manual bolus 4.0 U per day (20%), automatic bolus 2.0 U per day (10%), as shares of total daily dose."))
+        XCTAssertTrue(markdown.contains("External bolus 2.0 U per day (10% of total daily dose)."))
+
+        let empty = ReportBuilder().build(.standard, from: dataset(), now: t0 + day)
+        XCTAssertNil(empty.shareOfTotalDailyDose(1, ReportFormatter(report: empty)))
+    }
+
     func testMedianOfAnEvenCount() {
         XCTAssertEqual(DailyMedian.of([4, 1, 3, 2]), DailyMedian(value: 2.5, days: 4))
         XCTAssertNil(DailyMedian.of([]))

@@ -19,7 +19,7 @@
       "comment" : "Under delivered basal: delivered as a share of programmed basal"
     },
     "%@ of total daily dose" : {
-      "comment" : "Under delivered basal: basal as a share of all insulin"
+      "comment" : "Under delivered basal, or manual, automatic or external bolus: that insulin as a share of all insulin"
     },
     "%@ per day" : {
       "comment" : "Under the basal rates: what the schedule delivers in a day"
@@ -365,6 +365,17 @@
     "External (not pump)" : {
       "comment" : "Bolus type, long form"
     },
+    "External bolus %@ per day (%@ of total daily dose)." : {
+      "comment" : "External bolus on the insulin page; arguments are units per day and the share of all insulin",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "External bolus %1$@ per day (%2$@ of total daily dose)."
+          }
+        }
+      }
+    },
     "Fat" : {
       "comment" : "Table column header: grams of fat"
     },
@@ -497,6 +508,17 @@
     },
     "Manual" : {
       "comment" : "Bolus type: given by the user"
+    },
+    "Manual bolus %@ per day (%@), automatic bolus %@ per day (%@), as shares of total daily dose." : {
+      "comment" : "Bolus kinds on the insulin page; arguments are units per day and shares of all insulin",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Manual bolus %1$@ per day (%2$@), automatic bolus %3$@ per day (%4$@), as shares of total daily dose."
+          }
+        }
+      }
     },
     "Mean" : {
       "comment" : "Statistic label"

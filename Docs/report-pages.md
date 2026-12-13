@@ -143,6 +143,7 @@ Carbohydrates, with fat and protein for those who log them. The export sheet lis
   - Programmed basal per day ("–" without a basal schedule).
   - Bolus per day.
   - Suspended per day.
+  - Manual bolus per day and automatic bolus per day (SMB), each with its share of total daily dose under it ("42% of total daily dose"); external bolus per day the same way, only when there was any.
 - **Chart:** stacked basal + bolus per day.
 
 ## 10. Settings (default)

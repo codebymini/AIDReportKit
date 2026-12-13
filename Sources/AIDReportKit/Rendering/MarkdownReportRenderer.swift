@@ -212,6 +212,14 @@ public struct MarkdownReportRenderer: Sendable {
             lines.append(String(localized: "Median \(f.insulin(median.value)) per day over \(median.days) whole days.", bundle: .module,
                                 comment: "Median total daily dose; arguments are units and the number of whole days it rests on"))
         }
+        if s.totalUnits > 0 {
+            lines.append(String(localized: "Manual bolus \(f.insulin(s.averageDailyManualBolus)) per day (\(f.percent(s.manualBolusUnits / s.totalUnits, decimals: 0))), automatic bolus \(f.insulin(s.averageDailyAutomaticBolus)) per day (\(f.percent(s.automaticBolusUnits / s.totalUnits, decimals: 0))), as shares of total daily dose.",
+                                bundle: .module, comment: "Bolus kinds on the insulin page; arguments are units per day and shares of all insulin"))
+            if s.externalBolusUnits > 0 {
+                lines.append(String(localized: "External bolus \(f.insulin(s.averageDailyExternalBolus)) per day (\(f.percent(s.externalBolusUnits / s.totalUnits, decimals: 0)) of total daily dose).",
+                                    bundle: .module, comment: "External bolus on the insulin page; arguments are units per day and the share of all insulin"))
+            }
+        }
         lines += [
             "",
         ]
