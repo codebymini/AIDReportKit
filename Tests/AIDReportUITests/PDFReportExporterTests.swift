@@ -6,6 +6,7 @@ import CoreGraphics
 #if canImport(PDFKit)
 import PDFKit
 #endif
+import SwiftUI
 import XCTest
 
 @available(iOS 16.0, macOS 13.0, *)
@@ -64,6 +65,30 @@ final class PDFReportExporterTests: XCTestCase {
             let full = ReportBuilder(options: options).build(everything, from: dataset, now: generator.interval.end)
             try PDFReportExporter.render(full).write(to: URL(fileURLWithPath: output))
         }
+    }
+
+    /// Content taller than the sheet is cut above the footer: the disclaimer and the page number stay
+    /// on the page, above its bottom margin, wherever the device renders the page.
+    @MainActor
+    func testFooterStaysOnThePageWhenTheContentRunsLong() throws {
+        #if canImport(PDFKit)
+        guard #available(iOS 16.0, macOS 13.0, *) else { throw XCTSkip("Requires iOS 16 / macOS 13") }
+        let generator = SyntheticTherapyGenerator(days: 1)
+        let report = ReportBuilder().build(.standard, from: generator.makeDataset(), now: generator.interval.end)
+        let page = AnyView(ReportPage(report: report, sectionTitle: "Long", categoryTitle: "Test", pageNumber: 1, pageCount: 1) {
+            Color.gray.frame(height: 2000)
+        })
+        let data = try PDFReportExporter.render([page])
+        let document = try XCTUnwrap(PDFDocument(data: data))
+        let pdfPage = try XCTUnwrap(document.page(at: 0))
+        let text = try XCTUnwrap(pdfPage.string) as NSString
+        let range = text.range(of: "Page 1 of 1")
+        XCTAssertNotEqual(range.location, NSNotFound, "page text: \(text)")
+        let footer = try XCTUnwrap(pdfPage.selection(for: range))
+        let bounds = footer.bounds(for: pdfPage)
+        XCTAssertGreaterThan(bounds.minY, 20, "the footer should sit above the bottom margin")
+        XCTAssertLessThan(bounds.maxY, pdfPage.bounds(for: .mediaBox).height)
+        #endif
     }
 
     /// Three months is 14 week rows: the calendar, its legend and the footnote must all stay on the page.
