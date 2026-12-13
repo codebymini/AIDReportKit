@@ -1203,18 +1203,19 @@ struct ScheduleBar: View {
     }
 }
 
-/// Hours under the schedule bars: 00:00 to 24:00 every three hours, lined up with the bars above.
+/// Hours above the schedule bars, so the time of day is read before the values: 00:00 to 24:00
+/// every three hours, each with a tick pointing down at the bars below.
 @available(iOS 16.0, macOS 13.0, *)
 struct DayAxis: View {
     var body: some View {
         GeometryReader { geometry in
             ForEach(Array(stride(from: 0, through: 24, by: 3)), id: \.self) { hour in
                 let x = geometry.size.width * CGFloat(hour) / 24
-                Rectangle().fill(Color.gray.opacity(0.6)).frame(width: 1, height: 3)
-                    .position(x: min(max(x, 0.5), geometry.size.width - 0.5), y: 1.5)
                 // The tick marks the hour exactly; the edge labels move inward to stay on the page.
                 Text(String(format: "%02d:00", hour)).font(SettingsText.small).monospacedDigit().foregroundStyle(Color.gray).fixedSize()
-                    .position(x: min(max(x, 13), geometry.size.width - 13), y: 10)
+                    .position(x: min(max(x, 13), geometry.size.width - 13), y: 6)
+                Rectangle().fill(Color.gray.opacity(0.6)).frame(width: 1, height: 3)
+                    .position(x: min(max(x, 0.5), geometry.size.width - 0.5), y: 14.5)
             }
         }
         .frame(height: 16)
@@ -1222,7 +1223,7 @@ struct DayAxis: View {
 }
 
 /// Every setting on one page: basal rates, carb ratios, insulin sensitivity and glucose targets
-/// as bars across the day over a shared hour axis, then the app's other settings group by group.
+/// as bars across the day under a shared hour axis, then the app's other settings group by group.
 @available(iOS 16.0, macOS 13.0, *)
 struct TherapySettingsPage: View {
     let report: TherapyReport
@@ -1237,8 +1238,8 @@ struct TherapySettingsPage: View {
             VStack(alignment: .leading, spacing: 18) {
                 if !schedules.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        ForEach(schedules.indices, id: \.self) { ScheduleBar(schedule: schedules[$0]) }
                         DayAxis()
+                        ForEach(schedules.indices, id: \.self) { ScheduleBar(schedule: schedules[$0]) }
                     }
                 }
                 if !schedules.isEmpty && !groups.isEmpty {

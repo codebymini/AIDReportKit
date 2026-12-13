@@ -153,7 +153,7 @@ Every setting is on this page.
   - Insulin sensitivity (mg/dL or mmol/L per U, purple), with the range.
   - Glucose targets (green): one value, or low–high.
   - Each part is shaded by its value (darker is higher) and carries the value when it is wide enough; the range covers parts too narrow for a label.
-  - A shared hour axis (00:00–24:00 every three hours) under the bars.
+  - A shared hour axis (00:00–24:00 every three hours) above the bars.
 - **The app's other settings in groups**, two groups to a row, under the app's own names:
   - **Loop:** Delivery Limits; Glucose Settings (safety limit, pre-meal and workout ranges); Insulin Model; Dosing.
   - **Trio:** Limits; Insulin Model; SMB; Algorithm (dosing mode, UAM, Dynamic ISF, adjustment factor, autosens).
