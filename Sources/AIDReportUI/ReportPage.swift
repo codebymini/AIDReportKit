@@ -58,7 +58,7 @@ public struct ReportPage<Content: View>: View {
         VStack(alignment: .leading, spacing: 14) {
             header
             Divider()
-            Text(sectionTitle).font(.title3.bold())
+            Text(sectionTitle).font(ReportFont.title3.bold())
             content
             Spacer(minLength: 0)
             footer
@@ -72,16 +72,16 @@ public struct ReportPage<Content: View>: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(report.title)
-                .font(.title2.bold())
+                .font(ReportFont.title2.bold())
             if let patientName = report.metadata.printablePatientName {
-                Text(patientName).font(.headline)
+                Text(patientName).font(ReportFont.headline)
             }
             Text(verbatim: "\(categoryTitle) · \(report.definition.range.displayName) (\(formatter.period(report.interval)))")
-                .font(.subheadline)
+                .font(ReportFont.subheadline)
                 .foregroundStyle(Color.gray)
             Text(String(localized: "Generated \(formatter.dateTimeWithZone(report.generatedAt)) · Source: \(report.source.name) · Units: \(report.displayUnit.rawValue)",
                         bundle: .module, comment: "PDF page subtitle; arguments are a date and time, the data source and the glucose unit"))
-                .font(.caption)
+                .font(ReportFont.caption)
                 .foregroundStyle(Color.gray)
             if !report.metadata.isEmpty {
                 HStack(alignment: .top, spacing: 24) {
@@ -98,9 +98,9 @@ public struct ReportPage<Content: View>: View {
     private func metadataColumn(_ title: String, _ items: [ReportMetadata.Item]) -> some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.caption.bold())
+                Text(title).font(ReportFont.caption.bold())
                 ForEach(items, id: \.self) { item in
-                    Text(verbatim: "\(item.label): \(item.value)").font(.caption2)
+                    Text(verbatim: "\(item.label): \(item.value)").font(ReportFont.caption2)
                 }
             }
         }
@@ -113,7 +113,7 @@ public struct ReportPage<Content: View>: View {
             Spacer()
             Text(String(localized: "Page \(pageNumber) of \(pageCount)", bundle: .module, comment: "PDF page number footer"))
         }
-        .font(.caption2)
+        .font(ReportFont.caption2)
         .foregroundStyle(Color.gray)
     }
 }

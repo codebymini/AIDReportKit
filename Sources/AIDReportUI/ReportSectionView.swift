@@ -23,7 +23,7 @@ public struct ReportSectionView: View {
                     }
                     Text(note.text).fixedSize(horizontal: false, vertical: true)
                 }
-                .font(.caption)
+                .font(ReportFont.caption)
                 .foregroundStyle(ReportColors.secondaryInk)
             }
             page
@@ -142,13 +142,13 @@ struct MetricGrid: View {
                     ForEach(start ..< min(start + columns, metrics.count), id: \.self) { index in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(metrics[index].0)
-                                .font(.caption)
+                                .font(ReportFont.caption)
                                 .foregroundStyle(Color.gray)
                                 .fixedSize(horizontal: false, vertical: true)
                             value(metrics[index].1)
                             if let detail = details[index] {
                                 Text(detail)
-                                    .font(.caption2)
+                                    .font(ReportFont.caption2)
                                     .monospacedDigit()
                                     .foregroundStyle(Color.gray)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -162,7 +162,7 @@ struct MetricGrid: View {
     }
 
     private func value(_ text: String) -> some View {
-        Text(text).font(compact ? .headline : .title3.weight(.semibold)).monospacedDigit()
+        Text(text).font(compact ? ReportFont.headline : ReportFont.title3.weight(.semibold)).monospacedDigit()
     }
 }
 
@@ -170,7 +170,7 @@ struct MetricGrid: View {
 struct NoDataView: View {
     var text = Labels.noSensorGlucose
     var body: some View {
-        Text(text).font(.callout).foregroundStyle(Color.gray)
+        Text(text).font(ReportFont.callout).foregroundStyle(Color.gray)
     }
 }
 
@@ -222,9 +222,9 @@ struct TimeInRangeBar: View {
                     ForEach(bands.indices, id: \.self) { index in
                         HStack(spacing: 6) {
                             Circle().fill(bands[index].color).frame(width: 9, height: 9)
-                            Text(bands[index].label).font(.callout).lineLimit(1).minimumScaleFactor(0.8)
+                            Text(bands[index].label).font(ReportFont.callout).lineLimit(1).minimumScaleFactor(0.8)
                             Spacer(minLength: 8)
-                            Text(formatter.percent(bands[index].share)).font(.callout.weight(.semibold)).monospacedDigit()
+                            Text(formatter.percent(bands[index].share)).font(ReportFont.callout.weight(.semibold)).monospacedDigit()
                         }
                         .frame(maxHeight: .infinity)
                     }
@@ -233,9 +233,9 @@ struct TimeInRangeBar: View {
                 .frame(height: height)
             }
             HStack(spacing: 6) {
-                Text(formatter.bandLabels(thresholds).tight).font(.callout).lineLimit(1).minimumScaleFactor(0.8)
+                Text(formatter.bandLabels(thresholds).tight).font(ReportFont.callout).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
-                Text(formatter.percent(tir.tightRange)).font(.callout.weight(.semibold)).monospacedDigit()
+                Text(formatter.percent(tir.tightRange)).font(ReportFont.callout.weight(.semibold)).monospacedDigit()
             }
             .padding(.leading, Self.barWidth + Self.listGap)
         }
@@ -245,7 +245,7 @@ struct TimeInRangeBar: View {
 @available(iOS 16.0, macOS 13.0, *)
 extension View {
     func chartFrame(_ height: CGFloat = 300) -> some View {
-        frame(height: height).font(.caption2)
+        frame(height: height).font(ReportFont.caption2)
     }
 
     /// Day labels on the report's clock. Charts prints dates on the device's clock, which for a
@@ -502,15 +502,15 @@ struct GlucoseDistributionPage: View {
             VStack(alignment: .leading, spacing: 8) {
                 // The page has two parts, so the second names its period too, as the page header does.
                 HStack(alignment: .firstTextBaseline) {
-                    Text(String(localized: "By time of day", bundle: .module, comment: "Chart heading: glucose ranges split by time of day")).font(.headline)
+                    Text(String(localized: "By time of day", bundle: .module, comment: "Chart heading: glucose ranges split by time of day")).font(ReportFont.headline)
                     Spacer(minLength: 12)
                     Text(verbatim: "\(report.definition.range.displayName) (\(f.period(report.interval)))")
-                        .font(.caption)
+                        .font(ReportFont.caption)
                         .foregroundStyle(Color.gray)
                 }
                 Text(String(localized: "Share of readings in each range at night, in the morning, afternoon and evening, all days overlaid.", bundle: .module,
                             comment: "Chart caption for the time-of-day range breakdown"))
-                    .font(.caption)
+                    .font(ReportFont.caption)
                     .foregroundStyle(Color.gray)
                 Chart(slices) { slice in
                     BarMark(x: .value(plotLabel("Time"), slice.time), y: .value(plotLabel("Share (%)"), slice.share), width: .fixed(TimeInRangeBar.barWidth))
@@ -519,7 +519,7 @@ struct GlucoseDistributionPage: View {
                             // Small slices cannot hold a label; the legend and Markdown table carry them.
                             if slice.share >= 6 {
                                 Text(f.percent(slice.share / 100, decimals: 0))
-                                    .font(.caption2.weight(.semibold))
+                                    .font(ReportFont.caption2.weight(.semibold))
                                     .monospacedDigit()
                                     .foregroundStyle(slice.textColor)
                             }
@@ -655,10 +655,10 @@ struct AGPPage: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text(String(localized: "Glucose by time of day (\(report.displayUnit.rawValue)), all days overlaid. The line is the median: half of the readings at that time of day are above it, half below. The dark band holds the middle half of the readings (25–75%), the light band nine in ten (5–95%). The horizontal lines are the low and high thresholds.",
                             bundle: .module, comment: "Caption of the AGP page; the argument is the glucose unit"))
-                    .font(.caption)
+                    .font(ReportFont.caption)
                     .foregroundStyle(Color.gray)
                     .fixedSize(horizontal: false, vertical: true)
-                AGPChart(report: report, axisFont: .caption2, showsLegend: true).chartFrame(460)
+                AGPChart(report: report, axisFont: ReportFont.caption2, showsLegend: true).chartFrame(460)
             }
         } else {
             NoDataView()
@@ -708,7 +708,7 @@ struct DailyOverlayPage: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text(String(localized: "Each line is one day of sensor glucose (\(unit.rawValue)), midnight to midnight, each day in its own color, \(traces.count) days in all. The shaded band is the target range.",
                             bundle: .module, comment: "Caption of the daily overlay chart; arguments are the glucose unit and the number of days"))
-                    .font(.caption)
+                    .font(ReportFont.caption)
                     .foregroundStyle(Color.gray)
                     .fixedSize(horizontal: false, vertical: true)
                 Chart {
@@ -802,7 +802,7 @@ struct PercentilesByDayPage: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(String(localized: "Per day: whisker 5–95%, box 25–75%, dot median (\(unit.rawValue)).", bundle: .module,
                         comment: "Chart caption; the argument is the glucose unit"))
-                .font(.caption)
+                .font(ReportFont.caption)
                 .foregroundStyle(Color.gray)
             if days.isEmpty {
                 NoDataView()
@@ -859,10 +859,10 @@ struct GlucoseHeatmapPage: View {
         return HStack(alignment: .top, spacing: 12) {
             ForEach(metrics.indices, id: \.self) { index in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(metrics[index].label).font(.caption).foregroundStyle(Color.gray)
-                    Text(metrics[index].value).font(.title3.weight(.semibold)).monospacedDigit()
+                    Text(metrics[index].label).font(ReportFont.caption).foregroundStyle(Color.gray)
+                    Text(metrics[index].value).font(ReportFont.title3.weight(.semibold)).monospacedDigit()
                     if let detail = metrics[index].detail {
-                        Text(detail).font(.caption2).monospacedDigit().foregroundStyle(Color.gray)
+                        Text(detail).font(ReportFont.caption2).monospacedDigit().foregroundStyle(Color.gray)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -882,7 +882,7 @@ struct GlucoseHeatmapPage: View {
                 Color.clear.frame(width: Self.weekLabelWidth, height: 1)
                 ForEach(heatmap.weekdays, id: \.self) { weekday in
                     Text(DailyGlucoseHeatmap.weekdayName(weekday))
-                        .font(.caption2)
+                        .font(ReportFont.caption2)
                         .foregroundStyle(Color.gray)
                         .frame(maxWidth: .infinity)
                 }
@@ -890,7 +890,7 @@ struct GlucoseHeatmapPage: View {
             ForEach(heatmap.weeks) { week in
                 GridRow {
                     Text(f.shortDay(week.start))
-                        .font(.caption2)
+                        .font(ReportFont.caption2)
                         .monospacedDigit()
                         .foregroundStyle(Color.gray)
                         .frame(width: Self.weekLabelWidth, alignment: .leading)
@@ -963,7 +963,7 @@ struct GlucoseHeatmapPage: View {
                 Text(verbatim: "* " + DailyGlucoseHeatmap.lowCoverageNote)
             }
         }
-        .font(.caption2)
+        .font(ReportFont.caption2)
         .foregroundStyle(Color.gray)
     }
 }
@@ -1346,7 +1346,7 @@ struct CarbsPage: View {
                 Text(hasMacros
                     ? String(localized: "Grams per day: carbohydrates, fat and protein.", bundle: .module, comment: "Chart caption on the nutrition page when fat and protein were logged")
                     : String(localized: "Carbohydrates per day (g).", bundle: .module, comment: "Chart caption on the nutrition page when only carbohydrates were logged"))
-                    .font(.caption)
+                    .font(ReportFont.caption)
                     .foregroundStyle(Color.gray)
                 Chart(parts) { part in
                     BarMark(x: .value(plotLabel("Day"), part.day, unit: .day, calendar: report.dayCalendar), y: .value(plotLabel("Grams"), part.grams))
@@ -1400,7 +1400,7 @@ struct DataQualityPage: View {
             ])
             if v.issues.isEmpty {
                 Text(String(localized: "No issues found.", bundle: .module, comment: "Data quality page when validation found nothing"))
-                    .font(.callout)
+                    .font(ReportFont.callout)
                     .foregroundStyle(Color.gray)
             }
         }
