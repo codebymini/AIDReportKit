@@ -96,6 +96,14 @@ extension TherapyReport {
                       bundle: .module, comment: "Note on the AGP page for a short report; the argument is the usual minimum number of days")
     }
 
+    /// `deliveredBasalNote` in fewer words, for under the overview's insulin numbers, where the
+    /// page has little room to spare. `nil` without insulin data.
+    public var deliveredBasalShortNote: String? {
+        guard summary.insulin.totalUnits > 0 else { return nil }
+        return String(localized: "Delivered basal is scheduled and temp basal. Automatic boluses count as bolus.",
+                      bundle: .module, comment: "Under the overview's insulin numbers: what delivered basal includes, in few words")
+    }
+
     /// What `section` carries above its content, warnings first.
     public func notes(for section: ReportSection) -> [ReportNote] {
         var notes: [ReportNote] = []

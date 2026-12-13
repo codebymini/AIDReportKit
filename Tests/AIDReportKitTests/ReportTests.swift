@@ -36,6 +36,8 @@ final class ReportTests: XCTestCase {
 
         let noInsulin = ReportBuilder().build(.standard, from: dataset(glucose: readings(Array(repeating: 110, count: 288))), now: t0 + day)
         XCTAssertNil(noInsulin.deliveredBasalNote)
+        XCTAssertNil(noInsulin.deliveredBasalShortNote)
+        XCTAssertEqual(report.deliveredBasalShortNote, "Delivered basal is scheduled and temp basal. Automatic boluses count as bolus.")
     }
 
     func testShortReportsNoteThatAnAGPIsReadOverTwoWeeks() async throws {

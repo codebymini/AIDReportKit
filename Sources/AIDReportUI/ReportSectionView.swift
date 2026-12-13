@@ -291,7 +291,7 @@ struct OverviewPage: View {
                                         bundle: .module, comment: "Caption of the small AGP chart on the overview page; the argument is the glucose unit"))
                                 .font(Self.labelFont)
                                 .foregroundStyle(Color.gray)
-                            AGPChart(report: report, axisFont: Self.labelFont).frame(height: 190)
+                            AGPChart(report: report, axisFont: Self.labelFont).frame(height: 160)
                         }
                         .padding(.top, 4)
                     }
@@ -321,7 +321,7 @@ struct OverviewPage: View {
                 group(String(localized: "Insulin", bundle: .module, comment: "Overview page heading above the insulin numbers")) {
                     VStack(alignment: .leading, spacing: 12) {
                         ForEach(metrics.insulin.indices, id: \.self) { tile(metrics.insulin[$0]) }
-                        if let note = report.deliveredBasalNote {
+                        if let note = report.deliveredBasalShortNote {
                             Text(note)
                                 .font(Self.labelFont)
                                 .foregroundStyle(Color.gray)

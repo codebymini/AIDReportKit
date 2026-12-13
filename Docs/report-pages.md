@@ -61,7 +61,7 @@ by "below the 70% minimum" when it is)
 | Programmed basal per day | 19.2 U | "Today's basal schedule, for the whole period", "Basal schedule in force at the time (changes: 2)" with a history, or "No basal schedule" with value "–" |
 | Delivered basal per day | 19.0 U | 48% of total daily dose · 99% of programmed |
 
-Under the three tiles, the same sentence the Insulin page opens with: what delivered basal counts.
+Under the three tiles, what delivered basal counts, in fewer words than on the Insulin page: "Delivered basal is scheduled and temp basal. Automatic boluses count as bolus."
 
 ## 2. Sensor Glucose Distribution (default)
 
