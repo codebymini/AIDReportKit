@@ -183,8 +183,8 @@ struct TimeInRangeBar: View {
 
     /// Shared with the time-of-day bars below it, so every stacked bar on the page is as wide.
     static let barWidth: CGFloat = 44
-    private static let connectorWidth: CGFloat = 22
-    private static let rowHeight: CGFloat = 22
+    /// Between the bar and the list of ranges beside it.
+    private static let listGap: CGFloat = 22
     private static let gap: CGFloat = 1
 
     /// Top to bottom, the way the bar is stacked.
@@ -205,37 +205,10 @@ struct TimeInRangeBar: View {
         return bands.map { max(0, usable * CGFloat($0.share)) }
     }
 
-    /// The vertical middle of each segment, measured from the top of the bar.
-    private var segmentCenters: [CGFloat] {
-        var top: CGFloat = 0
-        return segmentHeights.map { segment in
-            defer { top += segment + Self.gap }
-            return top + segment / 2
-        }
-    }
-
-    /// Where each label sits: at its segment's middle when there is room, otherwise pushed just
-    /// far enough that rows do not overlap. A connector line ties each label to its segment.
-    private var labelCenters: [CGFloat] {
-        var ys = segmentCenters
-        guard !ys.isEmpty else { return ys }
-        ys[0] = max(ys[0], Self.rowHeight / 2)
-        for index in ys.indices.dropFirst() {
-            ys[index] = max(ys[index], ys[index - 1] + Self.rowHeight)
-        }
-        ys[ys.count - 1] = min(ys[ys.count - 1], height - Self.rowHeight / 2)
-        for index in ys.indices.dropLast().reversed() {
-            ys[index] = min(ys[index], ys[index + 1] - Self.rowHeight)
-        }
-        return ys
-    }
-
     var body: some View {
         let heights = segmentHeights
-        let centers = segmentCenters
-        let labels = labelCenters
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 0) {
+            HStack(alignment: .top, spacing: Self.listGap) {
                 VStack(spacing: Self.gap) {
                     ForEach(bands.indices, id: \.self) { index in
                         Rectangle().fill(bands[index].color).frame(height: heights[index])
@@ -243,16 +216,9 @@ struct TimeInRangeBar: View {
                 }
                 .frame(width: Self.barWidth, height: height, alignment: .top)
 
-                Path { path in
-                    for index in bands.indices {
-                        path.move(to: CGPoint(x: 3, y: centers[index]))
-                        path.addLine(to: CGPoint(x: Self.connectorWidth - 3, y: labels[index]))
-                    }
-                }
-                .stroke(Color.gray.opacity(0.7), lineWidth: 0.5)
-                .frame(width: Self.connectorWidth, height: height)
-
-                ZStack(alignment: .topLeading) {
+                // The ranges stand in fixed, evenly spaced rows, in the same place on every report,
+                // whatever the shares: the color dot ties each row to its part of the bar.
+                VStack(spacing: 0) {
                     ForEach(bands.indices, id: \.self) { index in
                         HStack(spacing: 6) {
                             Circle().fill(bands[index].color).frame(width: 9, height: 9)
@@ -260,19 +226,18 @@ struct TimeInRangeBar: View {
                             Spacer(minLength: 8)
                             Text(formatter.percent(bands[index].share)).font(.callout.weight(.semibold)).monospacedDigit()
                         }
-                        .frame(height: Self.rowHeight)
-                        .offset(y: labels[index] - Self.rowHeight / 2)
+                        .frame(maxHeight: .infinity)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-                .frame(height: height, alignment: .topLeading)
+                .frame(maxWidth: .infinity)
+                .frame(height: height)
             }
             HStack(spacing: 6) {
                 Text(formatter.bandLabels(thresholds).tight).font(.callout).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
                 Text(formatter.percent(tir.tightRange)).font(.callout.weight(.semibold)).monospacedDigit()
             }
-            .padding(.leading, Self.barWidth + Self.connectorWidth)
+            .padding(.leading, Self.barWidth + Self.listGap)
         }
     }
 }

@@ -64,7 +64,7 @@ Under the three tiles, the same sentence the Insulin page opens with: what deliv
 
 ## 2. Sensor Glucose Distribution (default)
 
-- **Stacked time-in-range bar** with a label for each band:
+- **Stacked time-in-range bar** with the bands listed beside it in fixed, evenly spaced rows (color dot, range, share), in the same place on every report whatever the shares:
   - Very high (>250)
   - High (>180–250)
   - In range (70–180)
