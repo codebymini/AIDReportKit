@@ -289,7 +289,8 @@ struct OverviewPage: View {
             group(String(localized: "Glucose", bundle: .module, comment: "Overview page heading above the glucose numbers"),
                   trailing: report.overviewCoverage(f)) {
                 if let g = report.summary.glucose, !metrics.glucose.isEmpty {
-                    tiles(metrics.glucose)
+                    // The GRI, the second tile (`overviewMetrics`), carries its zone line under the score.
+                    tiles(metrics.glucose, accessories: [1: AnyView(GRIZoneLine(gri: g.gri).padding(.vertical, 3))])
                     TimeInRangeStrip(tir: g.timeInRanges, thresholds: report.thresholds, formatter: f)
                     if AGPChart.hasData(report) {
                         VStack(alignment: .leading, spacing: 4) {
@@ -297,7 +298,7 @@ struct OverviewPage: View {
                                         bundle: .module, comment: "Caption of the small AGP chart on the overview page; the argument is the glucose unit"))
                                 .font(Self.labelFont)
                                 .foregroundStyle(Color.gray)
-                            AGPChart(report: report, axisFont: Self.labelFont).frame(height: 160)
+                            AGPChart(report: report, axisFont: Self.labelFont).frame(height: 220)
                         }
                         .padding(.top, 4)
                     }
@@ -305,37 +306,16 @@ struct OverviewPage: View {
                     NoDataView()
                 }
             }
-            // The risk grid and the insulin numbers share a row, so the page still fits one sheet.
-            HStack(alignment: .top, spacing: 28) {
-                if let gri = report.summary.glucose?.gri {
-                    VStack(alignment: .leading, spacing: 10) {
-                        // The score stands at the end of the heading row, above the zone legend.
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(String(localized: "Glycemia Risk Index", bundle: .module, comment: "Overview page heading above the GRI grid"))
-                                .font(Self.headingFont)
-                            Spacer(minLength: 8)
-                            Text(verbatim: f.number(gri.score)).font(Self.valueFont).monospacedDigit()
-                            Text(String(localized: "Zone \(gri.zone.rawValue)", bundle: .module,
-                                        comment: "Beside the GRI score on the overview page: its zone letter A–E"))
-                                .font(Self.labelFont)
-                                .foregroundStyle(Color.gray)
-                        }
-                        GRIRiskGrid(gri: gri, formatter: f).frame(width: 300, height: 180)
-                    }
-                    .frame(width: 300)
-                }
-                group(String(localized: "Insulin", bundle: .module, comment: "Overview page heading above the insulin numbers")) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        ForEach(metrics.insulin.indices, id: \.self) { tile(metrics.insulin[$0]) }
-                        if let note = report.deliveredBasalShortNote {
-                            Text(note)
-                                .font(Self.labelFont)
-                                .foregroundStyle(Color.gray)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+            group(String(localized: "Insulin", bundle: .module, comment: "Overview page heading above the insulin numbers")) {
+                VStack(alignment: .leading, spacing: 10) {
+                    tiles(metrics.insulin)
+                    if let note = report.deliveredBasalShortNote {
+                        Text(note)
+                            .font(Self.labelFont)
+                            .foregroundStyle(Color.gray)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -359,13 +339,15 @@ struct OverviewPage: View {
     }
 
     /// Rows of `columns` equal tiles, so glucose and insulin numbers line up in the same columns.
-    private func tiles(_ metrics: [TherapyReport.OverviewMetric], columns: Int = OverviewPage.columns) -> some View {
+    /// `accessories` stand under the value of the tile at that index.
+    private func tiles(_ metrics: [TherapyReport.OverviewMetric], columns: Int = OverviewPage.columns,
+                       accessories: [Int: AnyView] = [:]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(stride(from: 0, to: metrics.count, by: columns)), id: \.self) { start in
                 let row = Array(metrics[start ..< min(start + columns, metrics.count)])
                 HStack(alignment: .top, spacing: 14) {
                     ForEach(row.indices, id: \.self) { index in
-                        tile(row[index])
+                        tile(row[index], accessory: accessories[start + index])
                     }
                     ForEach(row.count ..< columns, id: \.self) { _ in
                         Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
@@ -375,7 +357,7 @@ struct OverviewPage: View {
         }
     }
 
-    private func tile(_ metric: TherapyReport.OverviewMetric) -> some View {
+    private func tile(_ metric: TherapyReport.OverviewMetric, accessory: AnyView? = nil) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(metric.label).font(Self.labelFont).foregroundStyle(Color.gray)
             Text(metric.value)
@@ -383,8 +365,12 @@ struct OverviewPage: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+            if let accessory {
+                accessory
+            }
             if let detail = metric.detail {
                 Text(detail).font(Self.labelFont).monospacedDigit().foregroundStyle(Color.gray)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -978,111 +964,44 @@ struct GlucoseHeatmapPage: View {
     }
 }
 
-/// The GRI grid: hypoglycemia component across, hyperglycemia component up. Each zone is the area
-/// under the line 3 × hypo + 1.6 × hyper = its upper score, so the zones stack as triangles from
-/// the origin; the dot is this report. Same construction and colors as the grids in Trio and
-/// LoopFollow. The zone legend stands to the right of the plot, so a small grid stays readable.
+/// The Glycemia Risk Index on a flat line from 0 to 100, in the colors of its five zones (A to E,
+/// 20 points each), with a mark at the score. Stands in the overview's GRI tile: the number and
+/// its zone's color, without the risk grid.
 @available(iOS 16.0, macOS 13.0, *)
-struct GRIRiskGrid: View {
+struct GRIZoneLine: View {
     let gri: GlycemiaRiskIndex
-    let formatter: ReportFormatter
 
-    private struct Zone: Identifiable {
-        let letter: String
-        let range: String
-        let upperScore: Double
-        let color: Color
-        var id: String { letter }
-    }
-
-    private static let zones = [
-        Zone(letter: "A", range: "0–20", upperScore: 20, color: Color(red: 0.48, green: 0.74, blue: 0.46)),
-        Zone(letter: "B", range: ">20–40", upperScore: 40, color: Color(red: 0.98, green: 0.96, blue: 0.48)),
-        Zone(letter: "C", range: ">40–60", upperScore: 60, color: Color(red: 1.00, green: 0.82, blue: 0.49)),
-        Zone(letter: "D", range: ">60–80", upperScore: 80, color: Color(red: 0.95, green: 0.46, blue: 0.48)),
-        Zone(letter: "E", range: ">80–100", upperScore: 100, color: Color(red: 0.79, green: 0.57, blue: 0.55)),
+    static let zoneColors: [Color] = [
+        Color(red: 0.48, green: 0.74, blue: 0.46), // A
+        Color(red: 0.98, green: 0.90, blue: 0.40), // B
+        Color(red: 1.00, green: 0.72, blue: 0.40), // C
+        Color(red: 0.95, green: 0.46, blue: 0.48), // D
+        Color(red: 0.70, green: 0.42, blue: 0.40), // E
     ]
-    private static let tickCount = 6
-    private static let legendSize = CGSize(width: 104, height: 76)
-
-    /// The axes cover at least the published grid (30 × 60) and grow to keep the dot inside.
-    private var xMax: Double { max(30, (gri.hypoComponent / 5).rounded(.up) * 5) }
-    private var yMax: Double { max(60, (gri.hyperComponent / 10).rounded(.up) * 10) }
-
-    private func tick(_ value: Double) -> String {
-        formatter.number(value, decimals: value == value.rounded() ? 0 : 1)
-    }
+    private static let barHeight: CGFloat = 6
+    private static let markSize: CGFloat = 9
 
     var body: some View {
         GeometryReader { geometry in
-            let plot = CGRect(x: 40, y: 6, width: geometry.size.width - 48 - Self.legendSize.width - 10, height: geometry.size.height - 42)
-            ZStack(alignment: .topLeading) {
-                zoneBands(in: plot.size)
-                    .frame(width: plot.width, height: plot.height)
-                    .clipped()
-                    .offset(x: plot.minX, y: plot.minY)
-                Path(plot).stroke(Color.gray, lineWidth: 0.5)
-
-                ForEach(0 ... Self.tickCount, id: \.self) { step in
-                    let fraction = Double(step) / Double(Self.tickCount)
-                    Text(verbatim: tick(fraction * xMax))
-                        .position(x: plot.minX + fraction * plot.width, y: plot.maxY + 9)
-                    Text(verbatim: tick(fraction * yMax))
-                        .position(x: plot.minX - 13, y: plot.maxY - fraction * plot.height)
+            let width = geometry.size.width
+            ZStack(alignment: .leading) {
+                HStack(spacing: 1) {
+                    ForEach(Self.zoneColors.indices, id: \.self) { Rectangle().fill(Self.zoneColors[$0]) }
                 }
-                Text(String(localized: "Hypoglycemia component (%)", bundle: .module, comment: "GRI grid horizontal axis title"))
-                    .position(x: plot.midX, y: plot.maxY + 26)
-                Text(String(localized: "Hyperglycemia component (%)", bundle: .module, comment: "GRI grid vertical axis title"))
-                    .fixedSize()
-                    .rotationEffect(.degrees(-90))
-                    .position(x: 8, y: plot.midY)
-
-                legend
-                    .position(x: plot.maxX + 10 + Self.legendSize.width / 2, y: plot.minY + Self.legendSize.height / 2)
-
-                // This report, with a white ring so it reads on every zone color.
+                .frame(height: Self.barHeight)
+                .clipShape(RoundedRectangle(cornerRadius: 2))
+                // The score, with a white ring so it reads on every zone color.
                 Circle()
                     .fill(ReportColors.ink)
-                    .frame(width: 10, height: 10)
-                    .overlay(Circle().stroke(Color.white, lineWidth: 2))
-                    .position(x: plot.minX + gri.hypoComponent / xMax * plot.width, y: plot.maxY - gri.hyperComponent / yMax * plot.height)
+                    .frame(width: Self.markSize, height: Self.markSize)
+                    .overlay(Circle().stroke(Color.white, lineWidth: 1.5))
+                    .position(x: min(max(width * min(gri.score, 100) / 100, Self.markSize / 2), width - Self.markSize / 2),
+                              y: Self.markSize / 2)
             }
-            .font(.system(size: 8))
-            .foregroundStyle(ReportColors.secondaryInk)
+            .frame(height: Self.markSize)
         }
-    }
-
-    /// Largest zone first, so each smaller triangle is painted over the one before.
-    private func zoneBands(in size: CGSize) -> some View {
-        ZStack(alignment: .topLeading) {
-            Color.white
-            ForEach(Self.zones.reversed()) { zone in
-                Path { path in
-                    path.move(to: CGPoint(x: 0, y: size.height))
-                    path.addLine(to: CGPoint(x: zone.upperScore / 3 / xMax * size.width, y: size.height))
-                    path.addLine(to: CGPoint(x: 0, y: size.height - zone.upperScore / 1.6 / yMax * size.height))
-                    path.closeSubpath()
-                }
-                .fill(zone.color)
-            }
-        }
-    }
-
-    private var legend: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ForEach(Self.zones) { zone in
-                HStack(spacing: 5) {
-                    Rectangle().fill(zone.color).frame(width: 9, height: 9)
-                    Text(String(localized: "Zone \(zone.letter) (\(zone.range))", bundle: .module,
-                                comment: "GRI grid legend entry; arguments are the zone letter and its score range"))
-                        .foregroundStyle(ReportColors.ink)
-                }
-            }
-        }
-        .padding(6)
-        .frame(width: Self.legendSize.width, height: Self.legendSize.height, alignment: .leading)
-        .background(Color.white)
-        .overlay(Rectangle().stroke(Color.gray, lineWidth: 0.5))
+        .frame(height: Self.markSize)
+        .accessibilityLabel(Text(verbatim: "GRI \(gri.score), zone \(gri.zone.rawValue)"))
     }
 }
 

@@ -1,7 +1,7 @@
 # What's on each report page
 
 The PDF has one page per section, in this order. The export sheet preselects the pages marked
-**default**; the by-day pages are opt-in and need at least two days. The AGP is on the overview and, at full size, on a page of its own; the GRI grid is on the overview only.
+**default**; the by-day pages are opt-in and need at least two days. The AGP is on the overview and, at full size, on a page of its own; the GRI is a number and a colored line in the overview's GRI tile.
 The sheet offers the last day, week, two weeks, month or three months, with two weeks (the period an
 AGP is usually read over) preselected when the app keeps that much. Glucose is shown in the
 user's unit (mg/dL or mmol/L). Insulin and carbs are per-day averages, never period totals.
@@ -41,19 +41,16 @@ by "below the 70% minimum" when it is)
 | Tile | Value | Line under it |
 | --- | --- | --- |
 | Time in range | 72.5% | Below 0.0% · above 27.5% |
-| GRI | 22.0 | Zone B |
+| GRI | 22.0 | A flat line from 0 to 100 in the five zone colors, a dot at the score, then "Zone B" |
 | CV / SD | 24.7% / 38 mg/dL | |
 | eA1c | 7.0% | 53 mmol/mol |
 
 - **Time in range bar:** one thin horizontal bar, very low → very high. Under it, each range with its cut-offs and share, e.g. "In range (70–180) 72.5%".
 - **Mini AGP:** median with 25–75% and 5–95% bands by time of day, plus the low and high threshold lines. The caption names the bands, so there is no legend. The AGP page has the same chart at full size.
 
-**Glycemia Risk Index** (bottom left; the score and zone are the GRI tile above)
+The GRI is only the number, its zone and the zone's color on the line: no risk grid, no legend and no worked sum, after the reviewers found the grid more than most clinicians need.
 
-- The zone triangles A–E, with the hypoglycemia component on the x axis and the hyperglycemia component on the y axis. A dot marks this period. The zone legend stands beside the grid.
-- No worked sum and no explanation.
-
-**Insulin** (bottom right, one number under the other)
+**Insulin** (three tiles in a row, in the glucose tiles' columns)
 
 | Tile | Value | Line under it |
 | --- | --- | --- |

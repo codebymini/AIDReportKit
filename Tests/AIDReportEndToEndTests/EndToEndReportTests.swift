@@ -693,13 +693,18 @@ final class EndToEndReportTests: XCTestCase {
             let index = try XCTUnwrap(report.renderableSections.firstIndex(of: section))
             return try XCTUnwrap(document.page(at: index)?.string)
         }
-        let overview = try text(.overview)
+        // Joined where a tile's line wraps.
+        func flat(_ text: String) -> String { text.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+        let overview = flat(try text(.overview))
         XCTAssertFalse(overview.contains("Golden"), "a preset's name is not printed")
         for expected in ["AID Therapy Report", "Time in range", "37.5%", "Below 25.0% · above 37.5%", "GRI", "100.0", "Zone E", "CV / SD", "54.8% / 79 mg/dL",
                          "eA1c", "6.7%", "49 mmol/mol", "CGM coverage", "100%", "Today's basal schedule, for the whole period", "Total daily dose", "37.3 U", "Programmed basal per day", "Delivered basal per day",
-                         "24.0 U", "64% of total daily dose · 100% of programmed", "Glycemia Risk Index", "Zone A (0–20)", "Zone E (>80–100)",
-                         "Hypoglycemia component (%)", "Hyperglycemia component (%)", "Dexcom G7", "Page 1 of \(ReportSection.allCases.count)"] {
+                         "24.0 U", "64% of total daily dose · 100% of programmed", "Dexcom G7", "Page 1 of \(ReportSection.allCases.count)"] {
             XCTAssertTrue(overview.contains(expected), "Overview page is missing: \(expected)")
+        }
+        // The GRI is a number and a colored line: no risk grid, axes or zone legend.
+        for gone in ["Glycemia Risk Index", "Zone A (0–20)", "Hypoglycemia component (%)"] {
+            XCTAssertFalse(overview.contains(gone), "Overview page still has: \(gone)")
         }
         let distribution = try text(.glucoseDistribution)
         for expected in ["In range (70–180)", "37.5%", "Tight range (70–140)", "By time of day", "Night", "00–06", "Morning", "Afternoon", "Evening", "18–24", "50%"] {

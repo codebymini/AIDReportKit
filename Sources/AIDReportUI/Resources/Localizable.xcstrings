@@ -140,9 +140,6 @@
     "Glucose by time of day (%@), all days overlaid: median with 25–75%% and 5–95%% bands." : {
       "comment" : "Caption of the small AGP chart on the overview page; the argument is the glucose unit"
     },
-    "Glycemia Risk Index" : {
-      "comment" : "Overview page heading above the GRI grid"
-    },
     "Grams per day: carbohydrates, fat and protein." : {
       "comment" : "Chart caption on the nutrition page when fat and protein were logged"
     },
@@ -151,12 +148,6 @@
     },
     "High" : {
       "comment" : "Glucose band, short"
-    },
-    "Hyperglycemia component (%)" : {
-      "comment" : "GRI grid vertical axis title"
-    },
-    "Hypoglycemia component (%)" : {
-      "comment" : "GRI grid horizontal axis title"
     },
     "In range" : {
       "comment" : "Glucose band, short"
@@ -303,20 +294,6 @@
     },
     "Warnings" : {
       "comment" : "Count of validation warnings"
-    },
-    "Zone %@" : {
-      "comment" : "Beside the GRI score on the overview page: its zone letter A–E"
-    },
-    "Zone %@ (%@)" : {
-      "comment" : "GRI grid legend entry; arguments are the zone letter and its score range",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Zone %1$@ (%2$@)"
-          }
-        }
-      }
     }
   },
   "version" : "1.0"
