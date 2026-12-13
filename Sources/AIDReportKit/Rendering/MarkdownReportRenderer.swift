@@ -207,6 +207,12 @@ public struct MarkdownReportRenderer: Sendable {
         var lines = [
             String(localized: "Average \(f.insulin(s.averageDailyDose)) per day — basal \(f.percent(s.basalFraction, decimals: 0)), bolus \(f.percent(1 - s.basalFraction, decimals: 0)).",
                    bundle: .module, comment: "Total daily dose summary; arguments are units and percentages"),
+        ]
+        if let median = report.medianDailyDose {
+            lines.append(String(localized: "Median \(f.insulin(median.value)) per day over \(median.days) whole days.", bundle: .module,
+                                comment: "Median total daily dose; arguments are units and the number of whole days it rests on"))
+        }
+        lines += [
             "",
         ]
         lines += table([

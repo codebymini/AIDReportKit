@@ -1104,11 +1104,19 @@ struct TotalDailyDosePage: View {
             // Named as on the overview, so the same number reads the same on both pages.
             MetricGrid(metrics: [
                 (String(localized: "Total daily dose", bundle: .module, comment: "Statistic label: average insulin per day, basal and bolus"), f.insulin(s.averageDailyDose)),
+                (String(localized: "Median total daily dose", bundle: .module, comment: "Statistic label: median insulin per day, basal and bolus"),
+                 report.medianDailyDose.map { f.insulin($0.value) } ?? "–"),
                 (String(localized: "Delivered basal per day", bundle: .module, comment: "Statistic label: basal actually delivered per day, temp basals and suspensions included"), f.insulin(s.averageDailyBasal)),
                 (String(localized: "Programmed basal per day", bundle: .module, comment: "Statistic label: basal the basal schedule would deliver per day"), s.averageDailyProgrammedBasal.map(f.insulin) ?? "–"),
                 (String(localized: "Bolus per day", bundle: .module, comment: "Statistic label: average bolus insulin per day"), f.insulin(s.averageDailyBolus)),
                 (String(localized: "Suspended per day", bundle: .module, comment: "Statistic label: average pump suspension time per day"), f.duration(s.averageDailySuspendedDuration)),
-            ], details: [1: report.deliveredBasalDetails(f).joined(separator: "\n")].filter { !$0.value.isEmpty }, compact: true)
+            ], details: [
+                1: report.medianDailyDose.map {
+                    String(localized: "Over \($0.days) whole days", bundle: .module,
+                           comment: "Under the median total daily dose: how many whole days with insulin records it rests on")
+                } ?? "",
+                2: report.deliveredBasalDetails(f).joined(separator: "\n"),
+            ].filter { !$0.value.isEmpty }, compact: true)
             Chart(parts) { part in
                 BarMark(x: .value(plotLabel("Day"), part.day, unit: .day, calendar: report.dayCalendar), y: .value(plotLabel("Units"), part.units))
                     .foregroundStyle(by: .value(plotLabel("Type"), part.kind))

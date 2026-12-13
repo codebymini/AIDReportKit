@@ -103,10 +103,11 @@ how many ("… 2 of 14 days in the period"), and the Overview prints "Over 10 of
 total daily dose. A day without carb entries is taken as a day nothing was logged, not a day
 without food.
 
-**Medians rest on whole days** (`TherapyReport.wholeDays`, `DailyMedian`). Next to the average,
-the Nutrition page prints the median carbs per day over the whole calendar days with entries. A
-rolling report's first and last days are partial and are left out, as are days with nothing
-logged; the page says how many days the median rests on ("Over 12 whole days with entries").
+**Medians rest on whole days** (`TherapyReport.wholeDays`, `DailyMedian`). Next to the averages,
+the Insulin page prints the median total daily dose over the whole calendar days with insulin
+records, and the Nutrition page the median carbs per day over the whole days with entries. A
+rolling report's first and last days are partial and are left out, as are days without records;
+each page says how many days its median rests on ("Over 13 whole days").
 
 ## Therapy settings
 

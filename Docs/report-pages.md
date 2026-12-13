@@ -138,6 +138,7 @@ Carbohydrates, with fat and protein for those who log them. The export sheet lis
 
 - **Numbers** (named as on the Overview):
   - Total daily dose.
+  - Median total daily dose, with "Over 13 whole days" under it: partial first and last days and days without insulin records are left out.
   - Delivered basal per day, with "48% of total daily dose" and "99% of programmed" under it (the second only with a basal schedule).
   - Programmed basal per day ("–" without a basal schedule).
   - Bolus per day.

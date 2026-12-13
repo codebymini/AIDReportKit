@@ -30,6 +30,12 @@ extension TherapyReport {
         }
     }
 
+    /// Median total daily dose over the whole days with insulin records, next to the average,
+    /// which divides by the days with records. `nil` without such a day.
+    public var medianDailyDose: DailyMedian? {
+        DailyMedian.of(wholeDays.filter { $0.insulin.daysWithData > 0 }.map(\.insulin.totalUnits))
+    }
+
     /// Median carbs per day over the whole days with entries (carbs, fat or protein): a day with
     /// nothing logged is left out, as for the average. `nil` without such a day.
     public var medianDailyCarbs: DailyMedian? {

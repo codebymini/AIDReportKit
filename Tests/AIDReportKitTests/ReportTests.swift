@@ -71,6 +71,20 @@ final class ReportTests: XCTestCase {
         XCTAssertNil(none.medianDailyCarbs)
     }
 
+    func testMedianDailyDoseRestsOnWholeDaysWithInsulin() {
+        let insulin: [InsulinDose] = [
+            .bolus(at: t0 + 20 * hour, units: 50), // partial first day
+            .bolus(at: t0 + day + 8 * hour, units: 6), .bolus(at: t0 + day + 12 * hour, units: 4),
+            // day 2: no insulin records
+            .bolus(at: t0 + 3 * day + 8 * hour, units: 20),
+            .bolus(at: t0 + 4 * day + 8 * hour, units: 30),
+            .bolus(at: t0 + 5 * day + 8 * hour, units: 5), // partial last day
+        ]
+        let report = ReportBuilder().build(.standard, from: dataset(noonToNoon, insulin: insulin), now: noonToNoon.end)
+        XCTAssertEqual(report.medianDailyDose, DailyMedian(value: 20, days: 3))
+        XCTAssertTrue(MarkdownReportRenderer().render(report).contains("Median 20.0 U per day over 3 whole days."))
+    }
+
     func testMedianOfAnEvenCount() {
         XCTAssertEqual(DailyMedian.of([4, 1, 3, 2]), DailyMedian(value: 2.5, days: 4))
         XCTAssertNil(DailyMedian.of([]))
