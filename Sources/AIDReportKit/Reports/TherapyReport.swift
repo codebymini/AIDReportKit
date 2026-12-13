@@ -6,7 +6,8 @@ public struct TherapyReport: Hashable, Codable, Sendable {
     /// 3: `dailyTraces` added; the `glycemiaRiskIndex` section is gone (GRI is on the overview).
     /// 4: glucose statistics weigh time (five-minute slots), per-day insulin and carb averages
     ///    divide by `daysWithData`; `minimumGlucoseCoverage` and `basalScheduleSource` added.
-    public static let currentSchemaVersion = 4
+    /// 5: `dayPeriods` carry their mean glucose.
+    public static let currentSchemaVersion = 5
 
     public var schemaVersion: Int
     public var definition: ReportDefinition

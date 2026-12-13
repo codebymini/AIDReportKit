@@ -259,7 +259,7 @@
     "Share %@" : {
       "comment" : "Button to share the exported file; the argument is the file name"
     },
-    "Share of readings in each range at night, in the morning, afternoon and evening, all days overlaid." : {
+    "Share of readings in each range at night, in the morning, afternoon and evening, all days overlaid, with each part's mean glucose under it." : {
       "comment" : "Chart caption for the time-of-day range breakdown"
     },
     "Shown in the report header. Leave blank to omit." : {

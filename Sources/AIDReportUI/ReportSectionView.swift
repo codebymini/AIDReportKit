@@ -508,10 +508,11 @@ struct GlucoseDistributionPage: View {
                         .font(ReportFont.caption)
                         .foregroundStyle(Color.gray)
                 }
-                Text(String(localized: "Share of readings in each range at night, in the morning, afternoon and evening, all days overlaid.", bundle: .module,
+                Text(String(localized: "Share of readings in each range at night, in the morning, afternoon and evening, all days overlaid, with each part's mean glucose under it.", bundle: .module,
                             comment: "Chart caption for the time-of-day range breakdown"))
                     .font(ReportFont.caption)
                     .foregroundStyle(Color.gray)
+                    .fixedSize(horizontal: false, vertical: true)
                 Chart(slices) { slice in
                     BarMark(x: .value(plotLabel("Time"), slice.time), y: .value(plotLabel("Share (%)"), slice.share), width: .fixed(TimeInRangeBar.barWidth))
                         .foregroundStyle(by: .value(plotLabel("Range"), slice.band))
@@ -531,10 +532,13 @@ struct GlucoseDistributionPage: View {
                 .chartXAxis {
                     AxisMarks { value in
                         AxisValueLabel(centered: true) {
-                            if let title = value.as(String.self), let period = periods.first(where: { $0.period.title == title })?.period {
+                            if let title = value.as(String.self), let entry = periods.first(where: { $0.period.title == title }) {
                                 VStack(spacing: 1) {
                                     Text(title)
-                                    Text(period.hoursText).foregroundStyle(Color.gray)
+                                    Text(entry.period.hoursText).foregroundStyle(Color.gray)
+                                    if let mean = entry.mean {
+                                        Text(f.glucose(mean, withUnit: true)).fontWeight(.semibold).monospacedDigit()
+                                    }
                                 }
                             }
                         }

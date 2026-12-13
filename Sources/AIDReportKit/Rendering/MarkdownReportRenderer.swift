@@ -119,10 +119,12 @@ public struct MarkdownReportRenderer: Sendable {
                 String(localized: "In range", bundle: .module, comment: "Glucose band, short"),
                 String(localized: "High", bundle: .module, comment: "Glucose band, short"),
                 String(localized: "Very high", bundle: .module, comment: "Glucose band, short"),
+                String(localized: "Mean", bundle: .module, comment: "Statistic label"),
             ], periods.compactMap { entry in
                 entry.timeInRanges.map { t in
                     ["\(entry.period.title) (\(entry.period.hoursText))",
-                     f.percent(t.veryLow), f.percent(t.low), f.percent(t.inRange), f.percent(t.high), f.percent(t.veryHigh)]
+                     f.percent(t.veryLow), f.percent(t.low), f.percent(t.inRange), f.percent(t.high), f.percent(t.veryHigh),
+                     entry.mean.map { f.glucose($0, withUnit: true) } ?? "–"]
                 }
             })
         }

@@ -40,6 +40,9 @@ public struct DayPeriodRanges: Hashable, Codable, Sendable {
     public var readingCount: Int
     /// `nil` when the period has no sensor readings.
     public var timeInRanges: TimeInRanges?
+    /// Mean sensor glucose in mg/dL, one value per five minutes as in the other glucose
+    /// statistics; `nil` without readings, and in reports from before it was added.
+    public var mean: Double?
 
     /// One entry per period, in order, from sensor readings only.
     public static func compute(
@@ -59,7 +62,8 @@ public struct DayPeriodRanges: Hashable, Codable, Sendable {
             return DayPeriodRanges(
                 period: period,
                 readingCount: periodValues.count,
-                timeInRanges: periodValues.isEmpty ? nil : TimeInRanges(values: periodValues, thresholds: thresholds)
+                timeInRanges: periodValues.isEmpty ? nil : TimeInRanges(values: periodValues, thresholds: thresholds),
+                mean: periodValues.isEmpty ? nil : periodValues.reduce(0, +) / Double(periodValues.count)
             )
         }
     }
