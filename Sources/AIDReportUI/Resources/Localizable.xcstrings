@@ -188,6 +188,9 @@
     "Median" : {
       "comment" : "Statistic or chart series: median glucose"
     },
+    "Median carbs per day" : {
+      "comment" : "Statistic label: median grams of carbohydrate per day"
+    },
     "Name" : {
       "comment" : "Placeholder for the patient name field"
     },
@@ -205,6 +208,9 @@
     },
     "Notes" : {
       "comment" : "Count of informational validation notes"
+    },
+    "Over %lld whole days with entries" : {
+      "comment" : "Under the median carbs per day: how many whole days with entries it rests on"
     },
     "Page %lld of %lld" : {
       "comment" : "PDF page number footer",

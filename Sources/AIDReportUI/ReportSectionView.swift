@@ -1346,7 +1346,7 @@ struct CarbsPage: View {
                 : [])
         }
         VStack(alignment: .leading, spacing: 20) {
-            MetricGrid(metrics: metrics(s, f))
+            MetricGrid(metrics: metrics(s, f), details: report.medianDailyCarbs.map { [1: Self.wholeDaysText($0)] } ?? [:])
             VStack(alignment: .leading, spacing: 6) {
                 Text(hasMacros
                     ? String(localized: "Grams per day: carbohydrates, fat and protein.", bundle: .module, comment: "Chart caption on the nutrition page when fat and protein were logged")
@@ -1371,6 +1371,8 @@ struct CarbsPage: View {
     private func metrics(_ s: CarbStatistics, _ f: ReportFormatter) -> [(String, String)] {
         var metrics = [
             (String(localized: "Carbs per day", bundle: .module, comment: "Statistic label: average grams of carbohydrate per day"), f.grams(s.averageDailyGrams)),
+            (String(localized: "Median carbs per day", bundle: .module, comment: "Statistic label: median grams of carbohydrate per day"),
+             report.medianDailyCarbs.map { f.grams($0.value) } ?? "–"),
             (Labels.carbEntriesPerDay, f.number(s.averageDailyEntryCount)),
             (String(localized: "Average per entry", bundle: .module, comment: "Statistic label: carbs per entry"), f.grams(s.averagePerEntry)),
             (String(localized: "Largest entry", bundle: .module, comment: "Statistic label: largest carb entry"), f.grams(s.largestEntry)),
@@ -1384,6 +1386,11 @@ struct CarbsPage: View {
                             f.grams(s.averageDailyFatProteinEquivalentGrams)))
         }
         return metrics
+    }
+
+    static func wholeDaysText(_ median: DailyMedian) -> String {
+        String(localized: "Over \(median.days) whole days with entries", bundle: .module,
+               comment: "Under the median carbs per day: how many whole days with entries it rests on")
     }
 }
 

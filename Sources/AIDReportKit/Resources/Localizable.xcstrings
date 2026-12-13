@@ -504,6 +504,17 @@
     "Median" : {
       "comment" : "Statistic: median value"
     },
+    "Median %@ per day over %lld whole days with entries." : {
+      "comment" : "Median carbs per day; arguments are grams and the number of whole days it rests on",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Median %1$@ per day over %2$lld whole days with entries."
+          }
+        }
+      }
+    },
     "Median sensor glucose is below 30; values look like mmol/L delivered as mg/dL" : {
       "comment" : "Validation error: the data source sent mmol/L values where mg/dL were expected"
     },

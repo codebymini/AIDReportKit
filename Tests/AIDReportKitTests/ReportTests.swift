@@ -50,6 +50,32 @@ final class ReportTests: XCTestCase {
         XCTAssertFalse(week.notes(for: .glucoseDistribution).contains(ReportNote(.note, note)))
     }
 
+    /// From noon on day 0 to noon on day 5: days 0 and 5 are partial, days 1 to 4 whole.
+    private let noonToNoon = DateInterval(start: t0 + 12 * hour, end: t0 + 5 * day + 12 * hour)
+
+    func testMedianCarbsRestOnWholeDaysWithEntries() {
+        let carbs = [
+            CarbIntake(date: t0 + 20 * hour, grams: 500), // partial first day
+            CarbIntake(date: t0 + day + 8 * hour, grams: 60), CarbIntake(date: t0 + day + 12 * hour, grams: 40),
+            // day 2: nothing logged
+            CarbIntake(date: t0 + 3 * day + 8 * hour, grams: 150),
+            CarbIntake(date: t0 + 4 * day + 8 * hour, grams: 400),
+            CarbIntake(date: t0 + 5 * day + 8 * hour, grams: 10), // partial last day
+        ]
+        let report = ReportBuilder().build(.standard, from: dataset(noonToNoon, carbs: carbs), now: noonToNoon.end)
+        XCTAssertEqual(report.wholeDays.map(\.day), [1, 2, 3, 4].map { t0 + Double($0) * day })
+        XCTAssertEqual(report.medianDailyCarbs, DailyMedian(value: 150, days: 3))
+        XCTAssertTrue(MarkdownReportRenderer().render(report).contains("Median 150 g per day over 3 whole days with entries."))
+
+        let none = ReportBuilder().build(.standard, from: dataset(noonToNoon), now: noonToNoon.end)
+        XCTAssertNil(none.medianDailyCarbs)
+    }
+
+    func testMedianOfAnEvenCount() {
+        XCTAssertEqual(DailyMedian.of([4, 1, 3, 2]), DailyMedian(value: 2.5, days: 4))
+        XCTAssertNil(DailyMedian.of([]))
+    }
+
     func testByDaySectionsAreDroppedForSingleDayReports() {
         let definition = ReportDefinition(range: .day, sections: [.overview, .glucoseDistributionByDay, .glucosePercentileByDay, .dataQuality])
         let interval = ReportRange.day.resolve(now: t0 + day)

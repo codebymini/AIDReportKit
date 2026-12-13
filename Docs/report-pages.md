@@ -125,6 +125,7 @@ Carbohydrates, with fat and protein for those who log them. The export sheet lis
 
 - **Numbers:**
   - Carbs per day.
+  - Median carbs per day, with "Over 12 whole days with entries" under it: partial first and last days and days with nothing logged are left out.
   - Carb entries per day.
   - Average per entry.
   - Largest entry.

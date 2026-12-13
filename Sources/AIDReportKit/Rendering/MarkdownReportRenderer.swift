@@ -277,6 +277,10 @@ public struct MarkdownReportRenderer: Sendable {
             String(localized: "Average \(f.grams(s.averageDailyGrams)) per day in \(f.number(s.averageDailyEntryCount)) entries per day (average \(f.grams(s.averagePerEntry)) per entry, largest \(f.grams(s.largestEntry))).",
                    bundle: .module, comment: "Carbohydrate summary; arguments are grams per day, entries per day, grams per entry and the largest entry"),
         ]
+        if let median = report.medianDailyCarbs {
+            lines.append(String(localized: "Median \(f.grams(median.value)) per day over \(median.days) whole days with entries.", bundle: .module,
+                                comment: "Median carbs per day; arguments are grams and the number of whole days it rests on"))
+        }
         if s.totalFatGrams > 0 || s.totalProteinGrams > 0 {
             lines.append(String(localized: "Fat \(f.grams(s.averageDailyFatGrams)) and protein \(f.grams(s.averageDailyProteinGrams)) per day, from the entries that logged them.", bundle: .module,
                                 comment: "Fat and protein summary; arguments are grams per day"))
