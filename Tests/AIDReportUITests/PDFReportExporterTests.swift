@@ -8,6 +8,7 @@ import PDFKit
 #endif
 import XCTest
 
+@available(iOS 16.0, macOS 13.0, *)
 final class PDFReportExporterTests: XCTestCase {
     /// Settings like Trio's, for the sample report's Insulin and Settings pages.
     static let sampleSettings = TherapySettingsSnapshot(
