@@ -2,7 +2,8 @@
 
 The PDF has one page per section, in this order. The export sheet preselects the pages marked
 **default**; the by-day pages are opt-in and need at least two days. The AGP is on the overview and, at full size, on a page of its own; the GRI grid is on the overview only.
-The sheet offers the last day, week, two weeks, month or three months. Glucose is shown in the
+The sheet offers the last day, week, two weeks, month or three months, with two weeks (the period an
+AGP is usually read over) preselected when the app keeps that much. Glucose is shown in the
 user's unit (mg/dL or mmol/L). Insulin and carbs are per-day averages, never period totals.
 Examples below are from 14 days of synthetic data. [`sample-report.pdf`](sample-report.pdf) has the eight default pages; the optional ones are described from the same data with every page switched on.
 
@@ -79,6 +80,7 @@ Under the three tiles, the same sentence the Insulin page opens with: what deliv
 - **Chart:** the overview's AGP at full size: median with 25–75% and 5–95% bands by time of day, all days overlaid, plus the low and high threshold lines.
 - **Legend:** names the two bands and the median.
 - **Caption:** explains the median and the bands.
+- **Short report:** under 14 days the page opens with "An AGP is usually read over 14 days or more. This report covers less."
 - **Text export:** one row per hour with the 5%, 25%, median, 75% and 95% values.
 
 ## 4. Daily Glucose Overlay (default)

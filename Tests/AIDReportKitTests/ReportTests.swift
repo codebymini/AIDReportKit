@@ -38,6 +38,16 @@ final class ReportTests: XCTestCase {
         XCTAssertNil(noInsulin.deliveredBasalNote)
     }
 
+    func testShortReportsNoteThatAnAGPIsReadOverTwoWeeks() async throws {
+        let twoWeeks = try await makeReport()
+        XCTAssertNil(twoWeeks.shortAGPNote)
+        let week = try await makeReport(ReportDefinition(range: .week, sections: [.ambulatoryGlucoseProfile]))
+        let note = try XCTUnwrap(week.shortAGPNote)
+        XCTAssertEqual(note, "An AGP is usually read over 14 days or more. This report covers less.")
+        XCTAssertEqual(week.notes(for: .ambulatoryGlucoseProfile), [ReportNote(.note, note)])
+        XCTAssertFalse(week.notes(for: .glucoseDistribution).contains(ReportNote(.note, note)))
+    }
+
     func testByDaySectionsAreDroppedForSingleDayReports() {
         let definition = ReportDefinition(range: .day, sections: [.overview, .glucoseDistributionByDay, .glucosePercentileByDay, .dataQuality])
         let interval = ReportRange.day.resolve(now: t0 + day)

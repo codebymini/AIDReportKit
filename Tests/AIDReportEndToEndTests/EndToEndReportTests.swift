@@ -551,10 +551,10 @@ final class EndToEndReportTests: XCTestCase {
     }
 
     func testShortRangeNames() {
-        // The export sheet offers Trio's ranges and two weeks; a month is the default.
+        // The export sheet offers Trio's ranges and two weeks, the default.
         XCTAssertEqual(ReportRange.presets.map(\.shortName), ["D", "W", "2 W", "M", "3 M"])
-        XCTAssertEqual(ReportDefinition.standard.range, .month)
-                XCTAssertEqual(ReportRange.lastDays(10).shortName, "10 D")
+        XCTAssertEqual(ReportDefinition.standard.range, .twoWeeks)
+        XCTAssertEqual(ReportRange.lastDays(10).shortName, "10 D")
     }
 
     func testMmolDisplayConvertsOnlyAtTheEdge() {

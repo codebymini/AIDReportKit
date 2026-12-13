@@ -116,6 +116,9 @@
     "Ambulatory Glucose Profile (AGP)" : {
       "comment" : "Report section: glucose percentiles by time of day, all days overlaid"
     },
+    "An AGP is usually read over %lld days or more. This report covers less." : {
+      "comment" : "Note on the AGP page for a short report; the argument is the usual minimum number of days"
+    },
     "App" : {
       "comment" : "Report header label for the app name"
     },

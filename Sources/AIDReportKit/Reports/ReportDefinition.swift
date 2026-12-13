@@ -218,7 +218,8 @@ public struct ReportDefinition: Hashable, Codable, Sendable {
 
     public static let standard = ReportDefinition()
 
-    public init(name: String = "", range: ReportRange = .month, sections: [ReportSection] = ReportDefinition.defaultSections) {
+    /// Two weeks by default: the period an ambulatory glucose profile is usually read over.
+    public init(name: String = "", range: ReportRange = .twoWeeks, sections: [ReportSection] = ReportDefinition.defaultSections) {
         self.name = name
         self.range = range
         self.sections = sections
