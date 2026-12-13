@@ -188,6 +188,12 @@
     "Median" : {
       "comment" : "Statistic or chart series: median glucose"
     },
+    "Median carbs per day" : {
+      "comment" : "Statistic label: median grams of carbohydrate per day"
+    },
+    "Median total daily dose" : {
+      "comment" : "Statistic label: median insulin per day, basal and bolus"
+    },
     "Name" : {
       "comment" : "Placeholder for the patient name field"
     },
@@ -205,6 +211,12 @@
     },
     "Notes" : {
       "comment" : "Count of informational validation notes"
+    },
+    "Over %lld whole days" : {
+      "comment" : "Under the median total daily dose: how many whole days with insulin records it rests on"
+    },
+    "Over %lld whole days with entries" : {
+      "comment" : "Under the median carbs per day: how many whole days with entries it rests on"
     },
     "Page %lld of %lld" : {
       "comment" : "PDF page number footer",
@@ -259,7 +271,7 @@
     "Share %@" : {
       "comment" : "Button to share the exported file; the argument is the file name"
     },
-    "Share of readings in each range at night, in the morning, afternoon and evening, all days overlaid." : {
+    "Share of readings in each range at night, in the morning, afternoon and evening, all days overlaid, with each part's mean glucose under it." : {
       "comment" : "Chart caption for the time-of-day range breakdown"
     },
     "Shown in the report header. Leave blank to omit." : {

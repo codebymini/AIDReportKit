@@ -54,16 +54,29 @@ public struct ReportPage<Content: View>: View {
 
     private var formatter: ReportFormatter { ReportFormatter(report: report) }
 
+    // Computed: a generic type cannot hold stored statics.
+    private static var margin: CGFloat { 32 }
+    private static var spacing: CGFloat { 14 }
+    /// One line of `ReportFont.caption2`.
+    private static var footerHeight: CGFloat { 14 }
+
     public var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            header
-            Divider()
-            Text(sectionTitle).font(.title3.bold())
-            content
-            Spacer(minLength: 0)
-            footer
+        VStack(alignment: .leading, spacing: Self.spacing) {
+            VStack(alignment: .leading, spacing: Self.spacing) {
+                header
+                Divider()
+                Text(sectionTitle).font(ReportFont.title3.bold())
+                content
+            }
+            // A fixed height, so the footer keeps its place at the bottom of the sheet: content
+            // longer than the page is cut above it rather than pushing the disclaimer and the page
+            // number off the sheet.
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: pageSize.height - 2 * Self.margin - Self.spacing - Self.footerHeight, alignment: .topLeading)
+            .clipped()
+            footer.frame(height: Self.footerHeight)
         }
-        .padding(32)
+        .padding(Self.margin)
         .frame(width: pageSize.width, height: pageSize.height, alignment: .topLeading)
         .background(Color.white)
         .foregroundStyle(Color.black)
@@ -72,16 +85,16 @@ public struct ReportPage<Content: View>: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(report.title)
-                .font(.title2.bold())
+                .font(ReportFont.title2.bold())
             if let patientName = report.metadata.printablePatientName {
-                Text(patientName).font(.headline)
+                Text(patientName).font(ReportFont.headline)
             }
             Text(verbatim: "\(categoryTitle) · \(report.definition.range.displayName) (\(formatter.period(report.interval)))")
-                .font(.subheadline)
+                .font(ReportFont.subheadline)
                 .foregroundStyle(Color.gray)
             Text(String(localized: "Generated \(formatter.dateTimeWithZone(report.generatedAt)) · Source: \(report.source.name) · Units: \(report.displayUnit.rawValue)",
                         bundle: .module, comment: "PDF page subtitle; arguments are a date and time, the data source and the glucose unit"))
-                .font(.caption)
+                .font(ReportFont.caption)
                 .foregroundStyle(Color.gray)
             if !report.metadata.isEmpty {
                 HStack(alignment: .top, spacing: 24) {
@@ -98,9 +111,9 @@ public struct ReportPage<Content: View>: View {
     private func metadataColumn(_ title: String, _ items: [ReportMetadata.Item]) -> some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.caption.bold())
+                Text(title).font(ReportFont.caption.bold())
                 ForEach(items, id: \.self) { item in
-                    Text(verbatim: "\(item.label): \(item.value)").font(.caption2)
+                    Text(verbatim: "\(item.label): \(item.value)").font(ReportFont.caption2)
                 }
             }
         }
@@ -113,7 +126,7 @@ public struct ReportPage<Content: View>: View {
             Spacer()
             Text(String(localized: "Page \(pageNumber) of \(pageCount)", bundle: .module, comment: "PDF page number footer"))
         }
-        .font(.caption2)
+        .font(ReportFont.caption2)
         .foregroundStyle(Color.gray)
     }
 }

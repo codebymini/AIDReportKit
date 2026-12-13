@@ -27,6 +27,88 @@ final class ReportTests: XCTestCase {
         XCTAssertEqual(report.title, "AID Therapy Report") // the preset is named "Clinic visit"; that name is not printed
     }
 
+    func testInsulinPageSaysWhatDeliveredBasalCounts() async throws {
+        let report = try await makeReport()
+        let note = try XCTUnwrap(report.deliveredBasalNote)
+        XCTAssertTrue(note.contains("Automatic boluses (SMBs) count as bolus"))
+        XCTAssertTrue(report.notes(for: .insulinTotalDailyDose).contains(ReportNote(.note, note)))
+        XCTAssertFalse(report.notes(for: .overview).contains(ReportNote(.note, note))) // printed under the insulin numbers there
+
+        let noInsulin = ReportBuilder().build(.standard, from: dataset(glucose: readings(Array(repeating: 110, count: 288))), now: t0 + day)
+        XCTAssertNil(noInsulin.deliveredBasalNote)
+        XCTAssertNil(noInsulin.deliveredBasalShortNote)
+        XCTAssertEqual(report.deliveredBasalShortNote, "Delivered basal is scheduled and temp basal. Automatic boluses count as bolus.")
+    }
+
+    func testShortReportsNoteThatAnAGPIsReadOverTwoWeeks() async throws {
+        let twoWeeks = try await makeReport()
+        XCTAssertNil(twoWeeks.shortAGPNote)
+        let week = try await makeReport(ReportDefinition(range: .week, sections: [.ambulatoryGlucoseProfile]))
+        let note = try XCTUnwrap(week.shortAGPNote)
+        XCTAssertEqual(note, "An AGP is usually read over 14 days or more. This report covers less.")
+        XCTAssertEqual(week.notes(for: .ambulatoryGlucoseProfile), [ReportNote(.note, note)])
+        XCTAssertFalse(week.notes(for: .glucoseDistribution).contains(ReportNote(.note, note)))
+    }
+
+    /// From noon on day 0 to noon on day 5: days 0 and 5 are partial, days 1 to 4 whole.
+    private let noonToNoon = DateInterval(start: t0 + 12 * hour, end: t0 + 5 * day + 12 * hour)
+
+    func testMedianCarbsRestOnWholeDaysWithEntries() {
+        let carbs = [
+            CarbIntake(date: t0 + 20 * hour, grams: 500), // partial first day
+            CarbIntake(date: t0 + day + 8 * hour, grams: 60), CarbIntake(date: t0 + day + 12 * hour, grams: 40),
+            // day 2: nothing logged
+            CarbIntake(date: t0 + 3 * day + 8 * hour, grams: 150),
+            CarbIntake(date: t0 + 4 * day + 8 * hour, grams: 400),
+            CarbIntake(date: t0 + 5 * day + 8 * hour, grams: 10), // partial last day
+        ]
+        let report = ReportBuilder().build(.standard, from: dataset(noonToNoon, carbs: carbs), now: noonToNoon.end)
+        XCTAssertEqual(report.wholeDays.map(\.day), [1, 2, 3, 4].map { t0 + Double($0) * day })
+        XCTAssertEqual(report.medianDailyCarbs, DailyMedian(value: 150, days: 3))
+        XCTAssertTrue(MarkdownReportRenderer().render(report).contains("Median 150 g per day over 3 whole days with entries."))
+
+        let none = ReportBuilder().build(.standard, from: dataset(noonToNoon), now: noonToNoon.end)
+        XCTAssertNil(none.medianDailyCarbs)
+    }
+
+    func testMedianDailyDoseRestsOnWholeDaysWithInsulin() {
+        let insulin: [InsulinDose] = [
+            .bolus(at: t0 + 20 * hour, units: 50), // partial first day
+            .bolus(at: t0 + day + 8 * hour, units: 6), .bolus(at: t0 + day + 12 * hour, units: 4),
+            // day 2: no insulin records
+            .bolus(at: t0 + 3 * day + 8 * hour, units: 20),
+            .bolus(at: t0 + 4 * day + 8 * hour, units: 30),
+            .bolus(at: t0 + 5 * day + 8 * hour, units: 5), // partial last day
+        ]
+        let report = ReportBuilder().build(.standard, from: dataset(noonToNoon, insulin: insulin), now: noonToNoon.end)
+        XCTAssertEqual(report.medianDailyDose, DailyMedian(value: 20, days: 3))
+        XCTAssertTrue(MarkdownReportRenderer().render(report).contains("Median 20.0 U per day over 3 whole days."))
+    }
+
+    func testBolusKindsAsSharesOfTotalDailyDose() {
+        let insulin: [InsulinDose] = [
+            .basal(start: t0, end: t0 + day, ratePerHour: 0.5), // 12 U
+            .bolus(at: t0 + 8 * hour, units: 4),
+            .bolus(at: t0 + 9 * hour, units: 2, isAutomatic: true),
+            .bolus(at: t0 + 12 * hour, units: 2, isExternal: true),
+        ]
+        let report = ReportBuilder().build(.standard, from: dataset(insulin: insulin), now: t0 + day)
+        let f = ReportFormatter(report: report)
+        XCTAssertEqual(report.shareOfTotalDailyDose(report.summary.insulin.manualBolusUnits, f), "20% of total daily dose")
+        XCTAssertEqual(report.deliveredBasalDetails(f).first, "60% of total daily dose")
+        let markdown = MarkdownReportRenderer().render(report)
+        XCTAssertTrue(markdown.contains("Manual bolus 4.0 U per day (20%), automatic bolus 2.0 U per day (10%), as shares of total daily dose."))
+        XCTAssertTrue(markdown.contains("External bolus 2.0 U per day (10% of total daily dose)."))
+
+        let empty = ReportBuilder().build(.standard, from: dataset(), now: t0 + day)
+        XCTAssertNil(empty.shareOfTotalDailyDose(1, ReportFormatter(report: empty)))
+    }
+
+    func testMedianOfAnEvenCount() {
+        XCTAssertEqual(DailyMedian.of([4, 1, 3, 2]), DailyMedian(value: 2.5, days: 4))
+        XCTAssertNil(DailyMedian.of([]))
+    }
+
     func testByDaySectionsAreDroppedForSingleDayReports() {
         let definition = ReportDefinition(range: .day, sections: [.overview, .glucoseDistributionByDay, .glucosePercentileByDay, .dataQuality])
         let interval = ReportRange.day.resolve(now: t0 + day)

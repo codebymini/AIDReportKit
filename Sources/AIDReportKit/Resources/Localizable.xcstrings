@@ -19,7 +19,7 @@
       "comment" : "Under delivered basal: delivered as a share of programmed basal"
     },
     "%@ of total daily dose" : {
-      "comment" : "Under delivered basal: basal as a share of all insulin"
+      "comment" : "Under delivered basal, or manual, automatic or external bolus: that insulin as a share of all insulin"
     },
     "%@ per day" : {
       "comment" : "Under the basal rates: what the schedule delivers in a day"
@@ -115,6 +115,9 @@
     },
     "Ambulatory Glucose Profile (AGP)" : {
       "comment" : "Report section: glucose percentiles by time of day, all days overlaid"
+    },
+    "An AGP is usually read over %lld days or more. This report covers less." : {
+      "comment" : "Note on the AGP page for a short report; the argument is the usual minimum number of days"
     },
     "App" : {
       "comment" : "Report header label for the app name"
@@ -317,6 +320,12 @@
     "Days with data" : {
       "comment" : "Heatmap statistic label: days that have sensor glucose"
     },
+    "Delivered basal is scheduled and temp basal. Automatic boluses count as bolus." : {
+      "comment" : "Under the overview's insulin numbers: what delivered basal includes, in few words"
+    },
+    "Delivered basal is the scheduled basal and temp basals, with suspensions taken off. Automatic boluses (SMBs) count as bolus." : {
+      "comment" : "Note on the insulin page and under the overview's insulin numbers: what delivered basal includes"
+    },
     "Delivered basal per day" : {
       "comment" : "Statistic label: basal actually delivered per day, temp basals and suspensions included"
     },
@@ -356,6 +365,17 @@
     "External (not pump)" : {
       "comment" : "Bolus type, long form"
     },
+    "External bolus %@ per day (%@ of total daily dose)." : {
+      "comment" : "External bolus on the insulin page; arguments are units per day and the share of all insulin",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "External bolus %1$@ per day (%2$@ of total daily dose)."
+          }
+        }
+      }
+    },
     "Fat" : {
       "comment" : "Table column header: grams of fat"
     },
@@ -393,12 +413,6 @@
     },
     "Glucose %@ mg/dL is outside the plausible range" : {
       "comment" : "Validation error; the argument is a glucose value"
-    },
-    "Glucose Distribution" : {
-      "comment" : "Report section: time in ranges and glucose metrics"
-    },
-    "Glucose Distribution by Day" : {
-      "comment" : "Report section: time in ranges for each day"
     },
     "Glucose Percentiles by Day" : {
       "comment" : "Report section: glucose percentiles for each day"
@@ -495,11 +509,44 @@
     "Manual" : {
       "comment" : "Bolus type: given by the user"
     },
+    "Manual bolus %@ per day (%@), automatic bolus %@ per day (%@), as shares of total daily dose." : {
+      "comment" : "Bolus kinds on the insulin page; arguments are units per day and shares of all insulin",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Manual bolus %1$@ per day (%2$@), automatic bolus %3$@ per day (%4$@), as shares of total daily dose."
+          }
+        }
+      }
+    },
     "Mean" : {
       "comment" : "Statistic label"
     },
     "Median" : {
       "comment" : "Statistic: median value"
+    },
+    "Median %@ per day over %lld whole days with entries." : {
+      "comment" : "Median carbs per day; arguments are grams and the number of whole days it rests on",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Median %1$@ per day over %2$lld whole days with entries."
+          }
+        }
+      }
+    },
+    "Median %@ per day over %lld whole days." : {
+      "comment" : "Median total daily dose; arguments are units and the number of whole days it rests on",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Median %1$@ per day over %2$lld whole days."
+          }
+        }
+      }
     },
     "Median sensor glucose is below 30; values look like mmol/L delivered as mg/dL" : {
       "comment" : "Validation error: the data source sent mmol/L values where mg/dL were expected"
@@ -615,6 +662,12 @@
     },
     "Sat" : {
       "comment" : "Short weekday name: Saturday"
+    },
+    "Sensor Glucose Distribution" : {
+      "comment" : "Report section: time in ranges and glucose metrics, from the CGM"
+    },
+    "Sensor Glucose Distribution by Day" : {
+      "comment" : "Report section: time in ranges for each day, from the CGM"
     },
     "Sensor gap of %@" : {
       "comment" : "Validation note; the argument is a duration"

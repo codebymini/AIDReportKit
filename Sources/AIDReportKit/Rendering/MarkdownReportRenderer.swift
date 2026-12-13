@@ -119,10 +119,12 @@ public struct MarkdownReportRenderer: Sendable {
                 String(localized: "In range", bundle: .module, comment: "Glucose band, short"),
                 String(localized: "High", bundle: .module, comment: "Glucose band, short"),
                 String(localized: "Very high", bundle: .module, comment: "Glucose band, short"),
+                String(localized: "Mean", bundle: .module, comment: "Statistic label"),
             ], periods.compactMap { entry in
                 entry.timeInRanges.map { t in
                     ["\(entry.period.title) (\(entry.period.hoursText))",
-                     f.percent(t.veryLow), f.percent(t.low), f.percent(t.inRange), f.percent(t.high), f.percent(t.veryHigh)]
+                     f.percent(t.veryLow), f.percent(t.low), f.percent(t.inRange), f.percent(t.high), f.percent(t.veryHigh),
+                     entry.mean.map { f.glucose($0, withUnit: true) } ?? "–"]
                 }
             })
         }
@@ -205,6 +207,20 @@ public struct MarkdownReportRenderer: Sendable {
         var lines = [
             String(localized: "Average \(f.insulin(s.averageDailyDose)) per day — basal \(f.percent(s.basalFraction, decimals: 0)), bolus \(f.percent(1 - s.basalFraction, decimals: 0)).",
                    bundle: .module, comment: "Total daily dose summary; arguments are units and percentages"),
+        ]
+        if let median = report.medianDailyDose {
+            lines.append(String(localized: "Median \(f.insulin(median.value)) per day over \(median.days) whole days.", bundle: .module,
+                                comment: "Median total daily dose; arguments are units and the number of whole days it rests on"))
+        }
+        if s.totalUnits > 0 {
+            lines.append(String(localized: "Manual bolus \(f.insulin(s.averageDailyManualBolus)) per day (\(f.percent(s.manualBolusUnits / s.totalUnits, decimals: 0))), automatic bolus \(f.insulin(s.averageDailyAutomaticBolus)) per day (\(f.percent(s.automaticBolusUnits / s.totalUnits, decimals: 0))), as shares of total daily dose.",
+                                bundle: .module, comment: "Bolus kinds on the insulin page; arguments are units per day and shares of all insulin"))
+            if s.externalBolusUnits > 0 {
+                lines.append(String(localized: "External bolus \(f.insulin(s.averageDailyExternalBolus)) per day (\(f.percent(s.externalBolusUnits / s.totalUnits, decimals: 0)) of total daily dose).",
+                                    bundle: .module, comment: "External bolus on the insulin page; arguments are units per day and the share of all insulin"))
+            }
+        }
+        lines += [
             "",
         ]
         lines += table([
@@ -275,6 +291,10 @@ public struct MarkdownReportRenderer: Sendable {
             String(localized: "Average \(f.grams(s.averageDailyGrams)) per day in \(f.number(s.averageDailyEntryCount)) entries per day (average \(f.grams(s.averagePerEntry)) per entry, largest \(f.grams(s.largestEntry))).",
                    bundle: .module, comment: "Carbohydrate summary; arguments are grams per day, entries per day, grams per entry and the largest entry"),
         ]
+        if let median = report.medianDailyCarbs {
+            lines.append(String(localized: "Median \(f.grams(median.value)) per day over \(median.days) whole days with entries.", bundle: .module,
+                                comment: "Median carbs per day; arguments are grams and the number of whole days it rests on"))
+        }
         if s.totalFatGrams > 0 || s.totalProteinGrams > 0 {
             lines.append(String(localized: "Fat \(f.grams(s.averageDailyFatGrams)) and protein \(f.grams(s.averageDailyProteinGrams)) per day, from the entries that logged them.", bundle: .module,
                                 comment: "Fat and protein summary; arguments are grams per day"))

@@ -23,7 +23,7 @@ public struct ReportSectionView: View {
                     }
                     Text(note.text).fixedSize(horizontal: false, vertical: true)
                 }
-                .font(.caption)
+                .font(ReportFont.caption)
                 .foregroundStyle(ReportColors.secondaryInk)
             }
             page
@@ -118,8 +118,14 @@ enum Labels {
     static var high: String { String(localized: "High", bundle: .module, comment: "Glucose band, short") }
     static var veryHigh: String { String(localized: "Very high", bundle: .module, comment: "Glucose band, short") }
 
+    static var manualBolusPerDay: String {
+        String(localized: "Manual bolus per day", bundle: .module, comment: "Statistic label: average user-given bolus units per day")
+    }
     static var automaticBolusPerDay: String {
         String(localized: "Automatic bolus per day", bundle: .module, comment: "Statistic label: average SMB / automatic bolus units per day")
+    }
+    static var externalBolusPerDay: String {
+        String(localized: "External bolus per day", bundle: .module, comment: "Statistic label: average units per day not delivered by the pump")
     }
     static var carbEntriesPerDay: String {
         String(localized: "Carb entries per day", bundle: .module, comment: "Statistic label: average number of carb entries per day")
@@ -142,13 +148,13 @@ struct MetricGrid: View {
                     ForEach(start ..< min(start + columns, metrics.count), id: \.self) { index in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(metrics[index].0)
-                                .font(.caption)
+                                .font(ReportFont.caption)
                                 .foregroundStyle(Color.gray)
                                 .fixedSize(horizontal: false, vertical: true)
                             value(metrics[index].1)
                             if let detail = details[index] {
                                 Text(detail)
-                                    .font(.caption2)
+                                    .font(ReportFont.caption2)
                                     .monospacedDigit()
                                     .foregroundStyle(Color.gray)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -162,7 +168,7 @@ struct MetricGrid: View {
     }
 
     private func value(_ text: String) -> some View {
-        Text(text).font(compact ? .headline : .title3.weight(.semibold)).monospacedDigit()
+        Text(text).font(compact ? ReportFont.headline : ReportFont.title3.weight(.semibold)).monospacedDigit()
     }
 }
 
@@ -170,7 +176,7 @@ struct MetricGrid: View {
 struct NoDataView: View {
     var text = Labels.noSensorGlucose
     var body: some View {
-        Text(text).font(.callout).foregroundStyle(Color.gray)
+        Text(text).font(ReportFont.callout).foregroundStyle(Color.gray)
     }
 }
 
@@ -183,8 +189,8 @@ struct TimeInRangeBar: View {
 
     /// Shared with the time-of-day bars below it, so every stacked bar on the page is as wide.
     static let barWidth: CGFloat = 44
-    private static let connectorWidth: CGFloat = 22
-    private static let rowHeight: CGFloat = 22
+    /// Between the bar and the list of ranges beside it.
+    private static let listGap: CGFloat = 22
     private static let gap: CGFloat = 1
 
     /// Top to bottom, the way the bar is stacked.
@@ -205,37 +211,10 @@ struct TimeInRangeBar: View {
         return bands.map { max(0, usable * CGFloat($0.share)) }
     }
 
-    /// The vertical middle of each segment, measured from the top of the bar.
-    private var segmentCenters: [CGFloat] {
-        var top: CGFloat = 0
-        return segmentHeights.map { segment in
-            defer { top += segment + Self.gap }
-            return top + segment / 2
-        }
-    }
-
-    /// Where each label sits: at its segment's middle when there is room, otherwise pushed just
-    /// far enough that rows do not overlap. A connector line ties each label to its segment.
-    private var labelCenters: [CGFloat] {
-        var ys = segmentCenters
-        guard !ys.isEmpty else { return ys }
-        ys[0] = max(ys[0], Self.rowHeight / 2)
-        for index in ys.indices.dropFirst() {
-            ys[index] = max(ys[index], ys[index - 1] + Self.rowHeight)
-        }
-        ys[ys.count - 1] = min(ys[ys.count - 1], height - Self.rowHeight / 2)
-        for index in ys.indices.dropLast().reversed() {
-            ys[index] = min(ys[index], ys[index + 1] - Self.rowHeight)
-        }
-        return ys
-    }
-
     var body: some View {
         let heights = segmentHeights
-        let centers = segmentCenters
-        let labels = labelCenters
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 0) {
+            HStack(alignment: .top, spacing: Self.listGap) {
                 VStack(spacing: Self.gap) {
                     ForEach(bands.indices, id: \.self) { index in
                         Rectangle().fill(bands[index].color).frame(height: heights[index])
@@ -243,36 +222,28 @@ struct TimeInRangeBar: View {
                 }
                 .frame(width: Self.barWidth, height: height, alignment: .top)
 
-                Path { path in
-                    for index in bands.indices {
-                        path.move(to: CGPoint(x: 3, y: centers[index]))
-                        path.addLine(to: CGPoint(x: Self.connectorWidth - 3, y: labels[index]))
-                    }
-                }
-                .stroke(Color.gray.opacity(0.7), lineWidth: 0.5)
-                .frame(width: Self.connectorWidth, height: height)
-
-                ZStack(alignment: .topLeading) {
+                // The ranges stand in fixed, evenly spaced rows, in the same place on every report,
+                // whatever the shares: the color dot ties each row to its part of the bar.
+                VStack(spacing: 0) {
                     ForEach(bands.indices, id: \.self) { index in
                         HStack(spacing: 6) {
                             Circle().fill(bands[index].color).frame(width: 9, height: 9)
-                            Text(bands[index].label).font(.callout).lineLimit(1).minimumScaleFactor(0.8)
+                            Text(bands[index].label).font(ReportFont.callout).lineLimit(1).minimumScaleFactor(0.8)
                             Spacer(minLength: 8)
-                            Text(formatter.percent(bands[index].share)).font(.callout.weight(.semibold)).monospacedDigit()
+                            Text(formatter.percent(bands[index].share)).font(ReportFont.callout.weight(.semibold)).monospacedDigit()
                         }
-                        .frame(height: Self.rowHeight)
-                        .offset(y: labels[index] - Self.rowHeight / 2)
+                        .frame(maxHeight: .infinity)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-                .frame(height: height, alignment: .topLeading)
+                .frame(maxWidth: .infinity)
+                .frame(height: height)
             }
             HStack(spacing: 6) {
-                Text(formatter.bandLabels(thresholds).tight).font(.callout).lineLimit(1).minimumScaleFactor(0.8)
+                Text(formatter.bandLabels(thresholds).tight).font(ReportFont.callout).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
-                Text(formatter.percent(tir.tightRange)).font(.callout.weight(.semibold)).monospacedDigit()
+                Text(formatter.percent(tir.tightRange)).font(ReportFont.callout.weight(.semibold)).monospacedDigit()
             }
-            .padding(.leading, Self.barWidth + Self.connectorWidth)
+            .padding(.leading, Self.barWidth + Self.listGap)
         }
     }
 }
@@ -280,7 +251,7 @@ struct TimeInRangeBar: View {
 @available(iOS 16.0, macOS 13.0, *)
 extension View {
     func chartFrame(_ height: CGFloat = 300) -> some View {
-        frame(height: height).font(.caption2)
+        frame(height: height).font(ReportFont.caption2)
     }
 
     /// Day labels on the report's clock. Charts prints dates on the device's clock, which for a
@@ -326,7 +297,7 @@ struct OverviewPage: View {
                                         bundle: .module, comment: "Caption of the small AGP chart on the overview page; the argument is the glucose unit"))
                                 .font(Self.labelFont)
                                 .foregroundStyle(Color.gray)
-                            AGPChart(report: report, axisFont: Self.labelFont).frame(height: 190)
+                            AGPChart(report: report, axisFont: Self.labelFont).frame(height: 160)
                         }
                         .padding(.top, 4)
                     }
@@ -356,6 +327,12 @@ struct OverviewPage: View {
                 group(String(localized: "Insulin", bundle: .module, comment: "Overview page heading above the insulin numbers")) {
                     VStack(alignment: .leading, spacing: 12) {
                         ForEach(metrics.insulin.indices, id: \.self) { tile(metrics.insulin[$0]) }
+                        if let note = report.deliveredBasalShortNote {
+                            Text(note)
+                                .font(Self.labelFont)
+                                .foregroundStyle(Color.gray)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -529,11 +506,19 @@ struct GlucoseDistributionPage: View {
         }
         if !slices.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text(String(localized: "By time of day", bundle: .module, comment: "Chart heading: glucose ranges split by time of day")).font(.headline)
-                Text(String(localized: "Share of readings in each range at night, in the morning, afternoon and evening, all days overlaid.", bundle: .module,
+                // The page has two parts, so the second names its period too, as the page header does.
+                HStack(alignment: .firstTextBaseline) {
+                    Text(String(localized: "By time of day", bundle: .module, comment: "Chart heading: glucose ranges split by time of day")).font(ReportFont.headline)
+                    Spacer(minLength: 12)
+                    Text(verbatim: "\(report.definition.range.displayName) (\(f.period(report.interval)))")
+                        .font(ReportFont.caption)
+                        .foregroundStyle(Color.gray)
+                }
+                Text(String(localized: "Share of readings in each range at night, in the morning, afternoon and evening, all days overlaid, with each part's mean glucose under it.", bundle: .module,
                             comment: "Chart caption for the time-of-day range breakdown"))
-                    .font(.caption)
+                    .font(ReportFont.caption)
                     .foregroundStyle(Color.gray)
+                    .fixedSize(horizontal: false, vertical: true)
                 Chart(slices) { slice in
                     BarMark(x: .value(plotLabel("Time"), slice.time), y: .value(plotLabel("Share (%)"), slice.share), width: .fixed(TimeInRangeBar.barWidth))
                         .foregroundStyle(by: .value(plotLabel("Range"), slice.band))
@@ -541,7 +526,7 @@ struct GlucoseDistributionPage: View {
                             // Small slices cannot hold a label; the legend and Markdown table carry them.
                             if slice.share >= 6 {
                                 Text(f.percent(slice.share / 100, decimals: 0))
-                                    .font(.caption2.weight(.semibold))
+                                    .font(ReportFont.caption2.weight(.semibold))
                                     .monospacedDigit()
                                     .foregroundStyle(slice.textColor)
                             }
@@ -553,10 +538,13 @@ struct GlucoseDistributionPage: View {
                 .chartXAxis {
                     AxisMarks { value in
                         AxisValueLabel(centered: true) {
-                            if let title = value.as(String.self), let period = periods.first(where: { $0.period.title == title })?.period {
+                            if let title = value.as(String.self), let entry = periods.first(where: { $0.period.title == title }) {
                                 VStack(spacing: 1) {
                                     Text(title)
-                                    Text(period.hoursText).foregroundStyle(Color.gray)
+                                    Text(entry.period.hoursText).foregroundStyle(Color.gray)
+                                    if let mean = entry.mean {
+                                        Text(f.glucose(mean, withUnit: true)).fontWeight(.semibold).monospacedDigit()
+                                    }
                                 }
                             }
                         }
@@ -677,10 +665,10 @@ struct AGPPage: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text(String(localized: "Glucose by time of day (\(report.displayUnit.rawValue)), all days overlaid. The line is the median: half of the readings at that time of day are above it, half below. The dark band holds the middle half of the readings (25–75%), the light band nine in ten (5–95%). The horizontal lines are the low and high thresholds.",
                             bundle: .module, comment: "Caption of the AGP page; the argument is the glucose unit"))
-                    .font(.caption)
+                    .font(ReportFont.caption)
                     .foregroundStyle(Color.gray)
                     .fixedSize(horizontal: false, vertical: true)
-                AGPChart(report: report, axisFont: .caption2, showsLegend: true).chartFrame(460)
+                AGPChart(report: report, axisFont: ReportFont.caption2, showsLegend: true).chartFrame(460)
             }
         } else {
             NoDataView()
@@ -730,7 +718,7 @@ struct DailyOverlayPage: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text(String(localized: "Each line is one day of sensor glucose (\(unit.rawValue)), midnight to midnight, each day in its own color, \(traces.count) days in all. The shaded band is the target range.",
                             bundle: .module, comment: "Caption of the daily overlay chart; arguments are the glucose unit and the number of days"))
-                    .font(.caption)
+                    .font(ReportFont.caption)
                     .foregroundStyle(Color.gray)
                     .fixedSize(horizontal: false, vertical: true)
                 Chart {
@@ -824,7 +812,7 @@ struct PercentilesByDayPage: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(String(localized: "Per day: whisker 5–95%, box 25–75%, dot median (\(unit.rawValue)).", bundle: .module,
                         comment: "Chart caption; the argument is the glucose unit"))
-                .font(.caption)
+                .font(ReportFont.caption)
                 .foregroundStyle(Color.gray)
             if days.isEmpty {
                 NoDataView()
@@ -881,10 +869,10 @@ struct GlucoseHeatmapPage: View {
         return HStack(alignment: .top, spacing: 12) {
             ForEach(metrics.indices, id: \.self) { index in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(metrics[index].label).font(.caption).foregroundStyle(Color.gray)
-                    Text(metrics[index].value).font(.title3.weight(.semibold)).monospacedDigit()
+                    Text(metrics[index].label).font(ReportFont.caption).foregroundStyle(Color.gray)
+                    Text(metrics[index].value).font(ReportFont.title3.weight(.semibold)).monospacedDigit()
                     if let detail = metrics[index].detail {
-                        Text(detail).font(.caption2).monospacedDigit().foregroundStyle(Color.gray)
+                        Text(detail).font(ReportFont.caption2).monospacedDigit().foregroundStyle(Color.gray)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -904,7 +892,7 @@ struct GlucoseHeatmapPage: View {
                 Color.clear.frame(width: Self.weekLabelWidth, height: 1)
                 ForEach(heatmap.weekdays, id: \.self) { weekday in
                     Text(DailyGlucoseHeatmap.weekdayName(weekday))
-                        .font(.caption2)
+                        .font(ReportFont.caption2)
                         .foregroundStyle(Color.gray)
                         .frame(maxWidth: .infinity)
                 }
@@ -912,7 +900,7 @@ struct GlucoseHeatmapPage: View {
             ForEach(heatmap.weeks) { week in
                 GridRow {
                     Text(f.shortDay(week.start))
-                        .font(.caption2)
+                        .font(ReportFont.caption2)
                         .monospacedDigit()
                         .foregroundStyle(Color.gray)
                         .frame(width: Self.weekLabelWidth, alignment: .leading)
@@ -985,7 +973,7 @@ struct GlucoseHeatmapPage: View {
                 Text(verbatim: "* " + DailyGlucoseHeatmap.lowCoverageNote)
             }
         }
-        .font(.caption2)
+        .font(ReportFont.caption2)
         .foregroundStyle(Color.gray)
     }
 }
@@ -1102,6 +1090,19 @@ struct GRIRiskGrid: View {
 struct TotalDailyDosePage: View {
     let report: TherapyReport
 
+    /// Manual and automatic boluses per day, with their units for the share of all insulin;
+    /// external only when there is some.
+    static func bolusKinds(_ s: InsulinStatistics, _ f: ReportFormatter) -> [(label: String, value: String, units: Double)] {
+        var kinds = [
+            (label: Labels.manualBolusPerDay, value: f.insulin(s.averageDailyManualBolus), units: s.manualBolusUnits),
+            (label: Labels.automaticBolusPerDay, value: f.insulin(s.averageDailyAutomaticBolus), units: s.automaticBolusUnits),
+        ]
+        if s.externalBolusUnits > 0 {
+            kinds.append((label: Labels.externalBolusPerDay, value: f.insulin(s.averageDailyExternalBolus), units: s.externalBolusUnits))
+        }
+        return kinds
+    }
+
     private struct Part: Identifiable {
         let day: Date
         let kind: String
@@ -1118,15 +1119,26 @@ struct TotalDailyDosePage: View {
             [Part(day: d.day, kind: basal, units: d.insulin.basalUnits),
              Part(day: d.day, kind: bolus, units: d.insulin.bolusUnits)]
         }
+        let bolusKinds = Self.bolusKinds(s, f)
         VStack(alignment: .leading, spacing: 18) {
             // Named as on the overview, so the same number reads the same on both pages.
             MetricGrid(metrics: [
                 (String(localized: "Total daily dose", bundle: .module, comment: "Statistic label: average insulin per day, basal and bolus"), f.insulin(s.averageDailyDose)),
+                (String(localized: "Median total daily dose", bundle: .module, comment: "Statistic label: median insulin per day, basal and bolus"),
+                 report.medianDailyDose.map { f.insulin($0.value) } ?? "–"),
                 (String(localized: "Delivered basal per day", bundle: .module, comment: "Statistic label: basal actually delivered per day, temp basals and suspensions included"), f.insulin(s.averageDailyBasal)),
                 (String(localized: "Programmed basal per day", bundle: .module, comment: "Statistic label: basal the basal schedule would deliver per day"), s.averageDailyProgrammedBasal.map(f.insulin) ?? "–"),
                 (String(localized: "Bolus per day", bundle: .module, comment: "Statistic label: average bolus insulin per day"), f.insulin(s.averageDailyBolus)),
                 (String(localized: "Suspended per day", bundle: .module, comment: "Statistic label: average pump suspension time per day"), f.duration(s.averageDailySuspendedDuration)),
-            ], details: [1: report.deliveredBasalDetails(f).joined(separator: "\n")].filter { !$0.value.isEmpty }, compact: true)
+            ] + bolusKinds.map { ($0.label, $0.value) }, details: bolusKinds.enumerated().reduce(into: [
+                1: report.medianDailyDose.map {
+                    String(localized: "Over \($0.days) whole days", bundle: .module,
+                           comment: "Under the median total daily dose: how many whole days with insulin records it rests on")
+                } ?? "",
+                2: report.deliveredBasalDetails(f).joined(separator: "\n"),
+            ]) { details, kind in
+                details[6 + kind.offset] = report.shareOfTotalDailyDose(kind.element.units, f) ?? ""
+            }.filter { !$0.value.isEmpty }, compact: true)
             Chart(parts) { part in
                 BarMark(x: .value(plotLabel("Day"), part.day, unit: .day, calendar: report.dayCalendar), y: .value(plotLabel("Units"), part.units))
                     .foregroundStyle(by: .value(plotLabel("Type"), part.kind))
@@ -1225,18 +1237,19 @@ struct ScheduleBar: View {
     }
 }
 
-/// Hours under the schedule bars: 00:00 to 24:00 every three hours, lined up with the bars above.
+/// Hours above the schedule bars, so the time of day is read before the values: 00:00 to 24:00
+/// every three hours, each with a tick pointing down at the bars below.
 @available(iOS 16.0, macOS 13.0, *)
 struct DayAxis: View {
     var body: some View {
         GeometryReader { geometry in
             ForEach(Array(stride(from: 0, through: 24, by: 3)), id: \.self) { hour in
                 let x = geometry.size.width * CGFloat(hour) / 24
-                Rectangle().fill(Color.gray.opacity(0.6)).frame(width: 1, height: 3)
-                    .position(x: min(max(x, 0.5), geometry.size.width - 0.5), y: 1.5)
                 // The tick marks the hour exactly; the edge labels move inward to stay on the page.
                 Text(String(format: "%02d:00", hour)).font(SettingsText.small).monospacedDigit().foregroundStyle(Color.gray).fixedSize()
-                    .position(x: min(max(x, 13), geometry.size.width - 13), y: 10)
+                    .position(x: min(max(x, 13), geometry.size.width - 13), y: 6)
+                Rectangle().fill(Color.gray.opacity(0.6)).frame(width: 1, height: 3)
+                    .position(x: min(max(x, 0.5), geometry.size.width - 0.5), y: 14.5)
             }
         }
         .frame(height: 16)
@@ -1244,7 +1257,7 @@ struct DayAxis: View {
 }
 
 /// Every setting on one page: basal rates, carb ratios, insulin sensitivity and glucose targets
-/// as bars across the day over a shared hour axis, then the app's other settings group by group.
+/// as bars across the day under a shared hour axis, then the app's other settings group by group.
 @available(iOS 16.0, macOS 13.0, *)
 struct TherapySettingsPage: View {
     let report: TherapyReport
@@ -1259,8 +1272,8 @@ struct TherapySettingsPage: View {
             VStack(alignment: .leading, spacing: 18) {
                 if !schedules.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        ForEach(schedules.indices, id: \.self) { ScheduleBar(schedule: schedules[$0]) }
                         DayAxis()
+                        ForEach(schedules.indices, id: \.self) { ScheduleBar(schedule: schedules[$0]) }
                     }
                 }
                 if !schedules.isEmpty && !groups.isEmpty {
@@ -1315,9 +1328,9 @@ struct BolusDistributionPage: View {
         }
         VStack(alignment: .leading, spacing: 20) {
             MetricGrid(metrics: [
-                (String(localized: "Manual bolus per day", bundle: .module, comment: "Statistic label: average user-given bolus units per day"), f.insulin(s.averageDailyManualBolus)),
+                (Labels.manualBolusPerDay, f.insulin(s.averageDailyManualBolus)),
                 (Labels.automaticBolusPerDay, f.insulin(s.averageDailyAutomaticBolus)),
-                (String(localized: "External bolus per day", bundle: .module, comment: "Statistic label: average units per day not delivered by the pump"), f.insulin(s.averageDailyExternalBolus)),
+                (Labels.externalBolusPerDay, f.insulin(s.averageDailyExternalBolus)),
                 (String(localized: "Boluses per day", bundle: .module, comment: "Statistic label: average number of boluses per day"), f.number(s.averageDailyBolusCount)),
                 (String(localized: "Automatic boluses per day", bundle: .module, comment: "Statistic label: average number of automatic boluses per day"), f.number(s.averageDailyAutomaticBolusCount)),
             ])
@@ -1363,12 +1376,12 @@ struct CarbsPage: View {
                 : [])
         }
         VStack(alignment: .leading, spacing: 20) {
-            MetricGrid(metrics: metrics(s, f))
+            MetricGrid(metrics: metrics(s, f), details: report.medianDailyCarbs.map { [1: Self.wholeDaysText($0)] } ?? [:])
             VStack(alignment: .leading, spacing: 6) {
                 Text(hasMacros
                     ? String(localized: "Grams per day: carbohydrates, fat and protein.", bundle: .module, comment: "Chart caption on the nutrition page when fat and protein were logged")
                     : String(localized: "Carbohydrates per day (g).", bundle: .module, comment: "Chart caption on the nutrition page when only carbohydrates were logged"))
-                    .font(.caption)
+                    .font(ReportFont.caption)
                     .foregroundStyle(Color.gray)
                 Chart(parts) { part in
                     BarMark(x: .value(plotLabel("Day"), part.day, unit: .day, calendar: report.dayCalendar), y: .value(plotLabel("Grams"), part.grams))
@@ -1388,6 +1401,8 @@ struct CarbsPage: View {
     private func metrics(_ s: CarbStatistics, _ f: ReportFormatter) -> [(String, String)] {
         var metrics = [
             (String(localized: "Carbs per day", bundle: .module, comment: "Statistic label: average grams of carbohydrate per day"), f.grams(s.averageDailyGrams)),
+            (String(localized: "Median carbs per day", bundle: .module, comment: "Statistic label: median grams of carbohydrate per day"),
+             report.medianDailyCarbs.map { f.grams($0.value) } ?? "–"),
             (Labels.carbEntriesPerDay, f.number(s.averageDailyEntryCount)),
             (String(localized: "Average per entry", bundle: .module, comment: "Statistic label: carbs per entry"), f.grams(s.averagePerEntry)),
             (String(localized: "Largest entry", bundle: .module, comment: "Statistic label: largest carb entry"), f.grams(s.largestEntry)),
@@ -1401,6 +1416,11 @@ struct CarbsPage: View {
                             f.grams(s.averageDailyFatProteinEquivalentGrams)))
         }
         return metrics
+    }
+
+    static func wholeDaysText(_ median: DailyMedian) -> String {
+        String(localized: "Over \(median.days) whole days with entries", bundle: .module,
+               comment: "Under the median carbs per day: how many whole days with entries it rests on")
     }
 }
 
@@ -1422,7 +1442,7 @@ struct DataQualityPage: View {
             ])
             if v.issues.isEmpty {
                 Text(String(localized: "No issues found.", bundle: .module, comment: "Data quality page when validation found nothing"))
-                    .font(.callout)
+                    .font(ReportFont.callout)
                     .foregroundStyle(Color.gray)
             }
         }

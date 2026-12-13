@@ -49,8 +49,9 @@ Quality page carry a warning naming the short day(s) (`TherapyReport.partialDayW
   (`DailyGlucoseTrace`). A line breaks where readings are more than 20 minutes apart.
 - **Ranges by time of day** are the time in ranges at night (00–06), in the morning (06–12),
   afternoon (12–18) and evening (18–24), all days overlaid (`TherapyReport.dayPeriods`, the same
-  parts of the day as LoopFollow). They are drawn as four stacked bars on the Glucose
-  Distribution page.
+  parts of the day as LoopFollow), with the mean glucose of each part from the same five-minute
+  slots. They are drawn as four stacked bars on the Sensor Glucose Distribution page, each part's
+  mean printed under its hours.
 - **GRI** always uses the fixed consensus thresholds, even when the report's own thresholds are
   changed. On the grid the hypoglycemia component runs across and the hyperglycemia component
   up; zones A–E are the triangles under 3 × hypo + 1.6 × hyper = 20, 40, 60, 80, 100, as in Trio
@@ -101,6 +102,12 @@ app with 10 days of history averages insulin over 10 days. When days are left ou
 how many ("… 2 of 14 days in the period"), and the Overview prints "Over 10 of 30 days" under
 total daily dose. A day without carb entries is taken as a day nothing was logged, not a day
 without food.
+
+**Medians rest on whole days** (`TherapyReport.wholeDays`, `DailyMedian`). Next to the averages,
+the Insulin page prints the median total daily dose over the whole calendar days with insulin
+records, and the Nutrition page the median carbs per day over the whole days with entries. A
+rolling report's first and last days are partial and are left out, as are days without records;
+each page says how many days its median rests on ("Over 13 whole days").
 
 ## Therapy settings
 

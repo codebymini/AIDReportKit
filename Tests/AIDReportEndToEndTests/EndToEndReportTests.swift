@@ -182,6 +182,8 @@ final class EndToEndReportTests: XCTestCase {
         XCTAssertEqual(t[2].high, 0.5, accuracy: accuracy)
         XCTAssertEqual(t[3].high, 0.5, accuracy: accuracy)
         XCTAssertEqual(t[3].veryHigh, 0.5, accuracy: accuracy)
+        // The mean of each part, over both days.
+        XCTAssertEqual(periods.map { $0.mean ?? 0 }, [75, 80, 175, 250])
     }
 
     // MARK: - Other sources must give the same answers
@@ -465,11 +467,11 @@ final class EndToEndReportTests: XCTestCase {
             "| Mean | 145 mg/dL |",
             "| GMI | 6.8% |",
             "| Median | 125 mg/dL |",
-            "| Time of day | Very low | Low | In range | High | Very high |",
-            "| Night (00–06) | 50.0% | 0.0% | 50.0% | 0.0% | 0.0% |",
-            "| Morning (06–12) | 0.0% | 50.0% | 50.0% | 0.0% | 0.0% |",
-            "| Afternoon (12–18) | 0.0% | 0.0% | 50.0% | 50.0% | 0.0% |",
-            "| Evening (18–24) | 0.0% | 0.0% | 0.0% | 50.0% | 50.0% |",
+            "| Time of day | Very low | Low | In range | High | Very high | Mean |",
+            "| Night (00–06) | 50.0% | 0.0% | 50.0% | 0.0% | 0.0% | 75 mg/dL |",
+            "| Morning (06–12) | 0.0% | 50.0% | 50.0% | 0.0% | 0.0% | 80 mg/dL |",
+            "| Afternoon (12–18) | 0.0% | 0.0% | 50.0% | 50.0% | 0.0% | 175 mg/dL |",
+            "| Evening (18–24) | 0.0% | 0.0% | 0.0% | 50.0% | 50.0% | 250 mg/dL |",
             "| 2026-01-01 | 46.5 U | 24.5 U | 22.0 U | 2.0 U |",
             "| 2026-01-01 | 180 g | 3 | 10 g | 20 g |",
             "Average 115 g per day in 2.0 entries per day (average 58 g per entry, largest 80 g).",
@@ -551,10 +553,10 @@ final class EndToEndReportTests: XCTestCase {
     }
 
     func testShortRangeNames() {
-        // The export sheet offers Trio's ranges and two weeks; a month is the default.
+        // The export sheet offers Trio's ranges and two weeks, the default.
         XCTAssertEqual(ReportRange.presets.map(\.shortName), ["D", "W", "2 W", "M", "3 M"])
-        XCTAssertEqual(ReportDefinition.standard.range, .month)
-                XCTAssertEqual(ReportRange.lastDays(10).shortName, "10 D")
+        XCTAssertEqual(ReportDefinition.standard.range, .twoWeeks)
+        XCTAssertEqual(ReportRange.lastDays(10).shortName, "10 D")
     }
 
     func testMmolDisplayConvertsOnlyAtTheEdge() {

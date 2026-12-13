@@ -53,8 +53,8 @@ public struct ReportExportView: View {
 
     /// - Parameters:
     ///   - ranges: The ranges offered, shortest first. A host that keeps less history than the
-    ///     longest preset passes `ReportRange.presets(within:)`. A month is preselected when
-    ///     offered, otherwise the longest range.
+    ///     longest preset passes `ReportRange.presets(within:)`. Two weeks, the period an AGP
+    ///     is usually read over, is preselected when offered, otherwise the longest range.
     ///   - background: The host's own sheet background (e.g. Trio's gradient); the standard
     ///     grouped form background when `nil`.
     public init(
@@ -66,7 +66,7 @@ public struct ReportExportView: View {
     ) {
         self.title = title ?? String(localized: "Export PDF", bundle: .module, comment: "Title of the report export sheet")
         self.ranges = ranges.isEmpty ? ReportRange.presets : ranges
-        _range = State(initialValue: self.ranges.contains(.month) ? .month : self.ranges[self.ranges.count - 1])
+        _range = State(initialValue: self.ranges.contains(.twoWeeks) ? .twoWeeks : self.ranges[self.ranges.count - 1])
         self.presetStore = presetStore
         self.background = background.map { AnyShapeStyle($0) }
         self.makeReport = makeReport
