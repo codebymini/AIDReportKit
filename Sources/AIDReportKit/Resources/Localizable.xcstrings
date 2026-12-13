@@ -394,12 +394,6 @@
     "Glucose %@ mg/dL is outside the plausible range" : {
       "comment" : "Validation error; the argument is a glucose value"
     },
-    "Glucose Distribution" : {
-      "comment" : "Report section: time in ranges and glucose metrics"
-    },
-    "Glucose Distribution by Day" : {
-      "comment" : "Report section: time in ranges for each day"
-    },
     "Glucose Percentiles by Day" : {
       "comment" : "Report section: glucose percentiles for each day"
     },
@@ -615,6 +609,12 @@
     },
     "Sat" : {
       "comment" : "Short weekday name: Saturday"
+    },
+    "Sensor Glucose Distribution" : {
+      "comment" : "Report section: time in ranges and glucose metrics, from the CGM"
+    },
+    "Sensor Glucose Distribution by Day" : {
+      "comment" : "Report section: time in ranges for each day, from the CGM"
     },
     "Sensor gap of %@" : {
       "comment" : "Validation note; the argument is a duration"

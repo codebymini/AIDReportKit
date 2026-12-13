@@ -156,9 +156,9 @@ public enum ReportSection: String, Codable, CaseIterable, Sendable, Identifiable
         case .overview:
             return String(localized: "Overview", bundle: .module, comment: "Report category and section heading")
         case .glucoseDistribution:
-            return String(localized: "Glucose Distribution", bundle: .module, comment: "Report section: time in ranges and glucose metrics")
+            return String(localized: "Sensor Glucose Distribution", bundle: .module, comment: "Report section: time in ranges and glucose metrics, from the CGM")
         case .glucoseDistributionByDay:
-            return String(localized: "Glucose Distribution by Day", bundle: .module, comment: "Report section: time in ranges for each day")
+            return String(localized: "Sensor Glucose Distribution by Day", bundle: .module, comment: "Report section: time in ranges for each day, from the CGM")
         case .glucosePercentileByDay:
             return String(localized: "Glucose Percentiles by Day", bundle: .module, comment: "Report section: glucose percentiles for each day")
         case .glucoseHeatmapByDay:

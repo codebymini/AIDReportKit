@@ -58,7 +58,7 @@ by "below the 70% minimum" when it is)
 | Programmed basal per day | 19.2 U | "Today's basal schedule, for the whole period", "Basal schedule in force at the time (changes: 2)" with a history, or "No basal schedule" with value "–" |
 | Delivered basal per day | 19.0 U | 48% of total daily dose · 99% of programmed |
 
-## 2. Glucose Distribution (default)
+## 2. Sensor Glucose Distribution (default)
 
 - **Stacked time-in-range bar** with a label for each band:
   - Very high (>250)
@@ -94,7 +94,7 @@ by "below the 70% minimum" when it is)
 - **Caption:** "Per day: whisker 5–95%, box 25–75%, dot median (mg/dL)."
 - **No numbers on the page.**
 
-## 6. Glucose Distribution by Day (by day)
+## 6. Sensor Glucose Distribution by Day (by day)
 
 - **Chart:** one 100% stacked bar per day: very low, low, in range, high, very high.
 - **No numbers or caption on the page.**
@@ -182,7 +182,7 @@ tables, and the heatmap becomes one table with a row per week.
 
 These are my notes from putting this list together, not decisions:
 
-- **Repeats of the overview:** CV and SD appear on both the Overview and Glucose Distribution.
+- **Repeats of the overview:** CV and SD appear on both the Overview and Sensor Glucose Distribution.
 - **Nutrition page title:** the page is "Nutrition", but the export sheet calls it "Total Meals" (Trio's name).
 - **External bolus:** "External bolus per day" shows 0.0 U even when there are no external boluses.
 - **Pages with only a chart:** Percentiles by Day and Distribution by Day have no numbers.
