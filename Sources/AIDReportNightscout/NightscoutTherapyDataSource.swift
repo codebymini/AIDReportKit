@@ -144,7 +144,7 @@ public final class NightscoutTherapyDataSource: TherapyDataSource {
     /// The newest profile record that has already started, asked for the way LoopFollow asks
     /// (`profiles.json` with a `startDate` filter), so a profile dated in the future is not taken
     /// for the current one. A site that does not answer that query is asked for its newest record.
-    private func currentProfile(now: Date) async throws -> Data {
+    func currentProfile(now: Date) async throws -> Data {
         let started = ("find[startDate][$lte]", NightscoutParser.iso8601(now.addingTimeInterval(60)))
         if let data = try? await get("api/v1/profiles.json", query: [("count", "1"), started]),
            let records = try? JSONSerialization.jsonObject(with: data) as? [Any], !records.isEmpty
@@ -214,7 +214,7 @@ public final class NightscoutTherapyDataSource: TherapyDataSource {
         return data.flatMap { String(data: $0, encoding: .utf8) } ?? UUID().uuidString
     }
 
-    private func get(_ path: String, query: [(String, String)]) async throws -> Data {
+    func get(_ path: String, query: [(String, String)]) async throws -> Data {
         let request = try request(path, query: query)
         let (data, response) = try await transport(request)
         if let http = response as? HTTPURLResponse, !(200 ..< 300).contains(http.statusCode) {

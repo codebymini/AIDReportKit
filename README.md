@@ -85,7 +85,13 @@ let profile = try await nightscout.profile()
 // Every basal schedule the site has had over the period, so days before a change are counted
 // with the schedule in force then. Without it the report uses today's schedule and says so.
 let history = try? await nightscout.basalScheduleHistory(in: definition.range.resolve())
-let options = ReportOptions(basalSchedule: profile.basalSchedule, basalScheduleHistory: history, therapySettings: profile.therapySettings)
+// The header a follower can read from the site: the looping app and version, the pump and CGM
+// when the app uploads them, and its loop mode (Loop's closed loop and dosing strategy, Trio's
+// dosing mode). Without a looping app's device status the header names the follower.
+let device = try? await nightscout.deviceInfo()
+let metadata = (device ?? NightscoutDeviceInfo()).metadata(follower: "LoopFollow", followerVersion: "9.0")
+let options = ReportOptions(basalSchedule: profile.basalSchedule, basalScheduleHistory: history,
+                            therapySettings: profile.therapySettings, metadata: metadata)
 let report = try await AIDReport.generate(definition, from: source, options: options)
 
 let markdown = MarkdownReportRenderer().render(report)
