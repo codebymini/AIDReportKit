@@ -27,6 +27,17 @@ final class ReportTests: XCTestCase {
         XCTAssertEqual(report.title, "AID Therapy Report") // the preset is named "Clinic visit"; that name is not printed
     }
 
+    func testInsulinPageSaysWhatDeliveredBasalCounts() async throws {
+        let report = try await makeReport()
+        let note = try XCTUnwrap(report.deliveredBasalNote)
+        XCTAssertTrue(note.contains("Automatic boluses (SMBs) count as bolus"))
+        XCTAssertTrue(report.notes(for: .insulinTotalDailyDose).contains(ReportNote(.note, note)))
+        XCTAssertFalse(report.notes(for: .overview).contains(ReportNote(.note, note))) // printed under the insulin numbers there
+
+        let noInsulin = ReportBuilder().build(.standard, from: dataset(glucose: readings(Array(repeating: 110, count: 288))), now: t0 + day)
+        XCTAssertNil(noInsulin.deliveredBasalNote)
+    }
+
     func testByDaySectionsAreDroppedForSingleDayReports() {
         let definition = ReportDefinition(range: .day, sections: [.overview, .glucoseDistributionByDay, .glucosePercentileByDay, .dataQuality])
         let interval = ReportRange.day.resolve(now: t0 + day)

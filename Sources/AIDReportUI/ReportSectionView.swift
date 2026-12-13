@@ -356,6 +356,12 @@ struct OverviewPage: View {
                 group(String(localized: "Insulin", bundle: .module, comment: "Overview page heading above the insulin numbers")) {
                     VStack(alignment: .leading, spacing: 12) {
                         ForEach(metrics.insulin.indices, id: \.self) { tile(metrics.insulin[$0]) }
+                        if let note = report.deliveredBasalNote {
+                            Text(note)
+                                .font(Self.labelFont)
+                                .foregroundStyle(Color.gray)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -29,8 +29,10 @@ as on a Mac).
 (`TherapyReport.notes(for:)`): a warning sign and "CGM coverage is 39% of the period, below the
 70% needed for reliable statistics…" on the Overview, every glucose page and Data Quality when
 coverage is under 70%; the partial-day warning on per-day pages; and, without a sign, how many
-days insulin or carbs are averaged over (Insulin and Nutrition pages) and which basal schedule
-programmed basal uses (Insulin page).
+days insulin or carbs are averaged over (Insulin and Nutrition pages), which basal schedule
+programmed basal uses (Insulin page), and what delivered basal counts (Insulin page): "Delivered
+basal is the scheduled basal and temp basals, with suspensions taken off. Automatic boluses (SMBs)
+count as bolus."
 
 **Glucose** (four tiles in a row; "CGM coverage 99%" stands at the end of the heading row, followed
 by "below the 70% minimum" when it is)
@@ -57,6 +59,8 @@ by "below the 70% minimum" when it is)
 | Total daily dose | 39.5 U | "Over 10 of 30 days" when some days have no insulin records |
 | Programmed basal per day | 19.2 U | "Today's basal schedule, for the whole period", "Basal schedule in force at the time (changes: 2)" with a history, or "No basal schedule" with value "–" |
 | Delivered basal per day | 19.0 U | 48% of total daily dose · 99% of programmed |
+
+Under the three tiles, the same sentence the Insulin page opens with: what delivered basal counts.
 
 ## 2. Sensor Glucose Distribution (default)
 

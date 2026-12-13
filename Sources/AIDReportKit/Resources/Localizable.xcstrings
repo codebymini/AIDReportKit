@@ -317,6 +317,9 @@
     "Days with data" : {
       "comment" : "Heatmap statistic label: days that have sensor glucose"
     },
+    "Delivered basal is the scheduled basal and temp basals, with suspensions taken off. Automatic boluses (SMBs) count as bolus." : {
+      "comment" : "Note on the insulin page and under the overview's insulin numbers: what delivered basal includes"
+    },
     "Delivered basal per day" : {
       "comment" : "Statistic label: basal actually delivered per day, temp basals and suspensions included"
     },

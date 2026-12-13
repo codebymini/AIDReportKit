@@ -75,6 +75,15 @@ extension TherapyReport {
         }
     }
 
+    /// What "Delivered basal" counts, so a reader comparing apps that give automatic insulin as
+    /// temp basal (Loop) with apps that give it as small boluses (Trio, AndroidAPS) is not misled.
+    /// `nil` without insulin data.
+    public var deliveredBasalNote: String? {
+        guard summary.insulin.totalUnits > 0 else { return nil }
+        return String(localized: "Delivered basal is the scheduled basal and temp basals, with suspensions taken off. Automatic boluses (SMBs) count as bolus.",
+                      bundle: .module, comment: "Note on the insulin page and under the overview's insulin numbers: what delivered basal includes")
+    }
+
     /// What `section` carries above its content, warnings first.
     public func notes(for section: ReportSection) -> [ReportNote] {
         var notes: [ReportNote] = []
@@ -90,6 +99,9 @@ extension TherapyReport {
             notes.append(ReportNote(.note, note))
         }
         if section == .insulinTotalDailyDose, summary.insulin.programmedBasalUnits != nil, let note = basalScheduleNote {
+            notes.append(ReportNote(.note, note))
+        }
+        if section == .insulinTotalDailyDose, let note = deliveredBasalNote {
             notes.append(ReportNote(.note, note))
         }
         if section == .carbsTotals, let note = carbDaysNote {
