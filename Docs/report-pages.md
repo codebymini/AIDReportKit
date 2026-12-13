@@ -72,7 +72,7 @@ Under the three tiles, the same sentence the Insulin page opens with: what deliv
   - Very low (<54)
   - Tight range (70–140), listed under the bar.
 - **Next to the bar:** mean, median, standard deviation, coefficient of variation, GMI, lowest / highest.
-- **"By time of day":** one full-height stacked bar each for night (00–06), morning (06–12), afternoon (12–18) and evening (18–24), all days overlaid, as wide as the bar above. All four keep their place even when one has no readings. Each range's share is printed inside its segment when it is at least 6%; the legend names the ranges. These are the same parts of the day as LoopFollow's statistics.
+- **"By time of day":** the report's range stands at the right of the heading ("Last 14 days (…)"), as in the page header, since the page has two parts. One full-height stacked bar each for night (00–06), morning (06–12), afternoon (12–18) and evening (18–24), all days overlaid, as wide as the bar above. All four keep their place even when one has no readings. Each range's share is printed inside its segment when it is at least 6%; the legend names the ranges. These are the same parts of the day as LoopFollow's statistics.
 
 ## 3. Ambulatory Glucose Profile (AGP) (default)
 

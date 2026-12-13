@@ -500,7 +500,14 @@ struct GlucoseDistributionPage: View {
         }
         if !slices.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text(String(localized: "By time of day", bundle: .module, comment: "Chart heading: glucose ranges split by time of day")).font(.headline)
+                // The page has two parts, so the second names its period too, as the page header does.
+                HStack(alignment: .firstTextBaseline) {
+                    Text(String(localized: "By time of day", bundle: .module, comment: "Chart heading: glucose ranges split by time of day")).font(.headline)
+                    Spacer(minLength: 12)
+                    Text(verbatim: "\(report.definition.range.displayName) (\(f.period(report.interval)))")
+                        .font(.caption)
+                        .foregroundStyle(Color.gray)
+                }
                 Text(String(localized: "Share of readings in each range at night, in the morning, afternoon and evening, all days overlaid.", bundle: .module,
                             comment: "Chart caption for the time-of-day range breakdown"))
                     .font(.caption)
