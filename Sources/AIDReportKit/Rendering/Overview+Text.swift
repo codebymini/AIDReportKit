@@ -6,8 +6,8 @@ extension TherapyReport {
 
     /// The overview every renderer shows first: glucose control at a glance, then insulin per day.
     ///
-    /// Glucose: time in range (with time below and above), GRI, CV / SD and eA1c (with its
-    /// mmol/mol value). Insulin: total daily dose, programmed basal (the basal schedule) and
+    /// Glucose: time in range (with time below and above), GRI, CV (with SD), GMI and eA1c (each
+    /// with its mmol/mol value). Insulin: total daily dose, programmed basal (the basal schedule) and
     /// delivered basal, with its share of total daily dose and of programmed. Empty glucose means
     /// no sensor data.
     public func overviewMetrics(_ f: ReportFormatter) -> (glucose: [OverviewMetric], insulin: [OverviewMetric]) {
@@ -22,13 +22,18 @@ extension TherapyReport {
                 (label: String(localized: "GRI", bundle: .module, comment: "Statistic label: Glycemia Risk Index"),
                  value: f.number(g.gri.score),
                  detail: String(localized: "Zone \(g.gri.zone.rawValue)", bundle: .module, comment: "Under the GRI score: its zone letter A–E")),
-                (label: String(localized: "CV / SD", bundle: .module, comment: "Statistic label: coefficient of variation and standard deviation of glucose"),
-                 value: "\(f.percent(g.coefficientOfVariation)) / \(f.glucose(g.standardDeviation, withUnit: true))",
-                 detail: nil),
+                (label: String(localized: "CV", bundle: .module, comment: "Statistic label: coefficient of variation of glucose"),
+                 value: f.percent(g.coefficientOfVariation),
+                 detail: String(localized: "SD \(f.glucose(g.standardDeviation, withUnit: true))", bundle: .module,
+                                comment: "Under the coefficient of variation: the standard deviation of glucose")),
+                (label: String(localized: "GMI", bundle: .module, comment: "Statistic label: Glucose Management Indicator"),
+                 value: String(format: "%.1f%%", g.gmi),
+                 detail: String(localized: "\(f.number(g.gmiMmolMol, decimals: 0)) mmol/mol", bundle: .module,
+                                comment: "Under GMI or eA1c in %: the same value in mmol/mol (IFCC)")),
                 (label: String(localized: "eA1c", bundle: .module, comment: "Statistic label: estimated A1c from mean glucose"),
                  value: String(format: "%.1f%%", g.estimatedA1c),
                  detail: String(localized: "\(f.number(g.estimatedA1cMmolMol, decimals: 0)) mmol/mol", bundle: .module,
-                                comment: "Under eA1c in %: the same estimate in mmol/mol (IFCC)")),
+                                comment: "Under GMI or eA1c in %: the same value in mmol/mol (IFCC)")),
             ]
         }
 

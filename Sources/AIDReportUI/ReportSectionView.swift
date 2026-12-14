@@ -289,7 +289,8 @@ struct OverviewPage: View {
                   trailing: report.overviewCoverage(f)) {
                 if let g = report.summary.glucose, !metrics.glucose.isEmpty {
                     // The GRI, the second tile (`overviewMetrics`), carries its zone line under the score.
-                    tiles(metrics.glucose, accessories: [1: AnyView(GRIZoneLine(gri: g.gri).padding(.vertical, 3))])
+                    tiles(metrics.glucose, columns: metrics.glucose.count,
+                          accessories: [1: AnyView(GRIZoneLine(gri: g.gri).padding(.vertical, 3))])
                     TimeInRangeStrip(tir: g.timeInRanges, thresholds: report.thresholds, formatter: f)
                     if AGPChart.hasData(report) {
                         // The ambulatory glucose profile, as large as the rest of the page allows.
@@ -310,7 +311,7 @@ struct OverviewPage: View {
             }
             group(String(localized: "Insulin", bundle: .module, comment: "Overview page heading above the insulin numbers")) {
                 VStack(alignment: .leading, spacing: 10) {
-                    tiles(metrics.insulin)
+                    tiles(metrics.insulin, columns: metrics.insulin.count)
                     if let note = report.deliveredBasalShortNote {
                         Text(note)
                             .font(Self.labelFont)
@@ -340,7 +341,7 @@ struct OverviewPage: View {
         }
     }
 
-    /// Rows of `columns` equal tiles, so glucose and insulin numbers line up in the same columns.
+    /// Rows of `columns` equal tiles across the page.
     /// `accessories` stand under the value of the tile at that index.
     private func tiles(_ metrics: [TherapyReport.OverviewMetric], columns: Int = OverviewPage.columns,
                        accessories: [Int: AnyView] = [:]) -> some View {

@@ -13,7 +13,7 @@
       }
     },
     "%@ mmol/mol" : {
-      "comment" : "Under eA1c in %: the same estimate in mmol/mol (IFCC)"
+      "comment" : "Under GMI or eA1c in %: the same value in mmol/mol (IFCC)"
     },
     "%@ of programmed" : {
       "comment" : "Under delivered basal: delivered as a share of programmed basal"
@@ -253,8 +253,8 @@
         }
       }
     },
-    "CV / SD" : {
-      "comment" : "Statistic label: coefficient of variation and standard deviation of glucose"
+    "CV" : {
+      "comment" : "Statistic label: coefficient of variation of glucose"
     },
     "Carb entry of %@ g exceeds %@ g" : {
       "comment" : "Validation warning; arguments are grams of carbohydrate",
@@ -659,6 +659,9 @@
     },
     "Result" : {
       "comment" : "Table column header"
+    },
+    "SD %@" : {
+      "comment" : "Under the coefficient of variation: the standard deviation of glucose"
     },
     "Sat" : {
       "comment" : "Short weekday name: Saturday"

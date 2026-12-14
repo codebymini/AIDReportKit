@@ -35,14 +35,15 @@ programmed basal uses (Insulin page), and what delivered basal counts (Insulin p
 basal is the scheduled basal and temp basals, with suspensions taken off. Automatic boluses (SMBs)
 count as bolus."
 
-**Glucose** (four tiles in a row; "CGM coverage 99%" stands at the end of the heading row, followed
+**Glucose** (five tiles across the page; "CGM coverage 99%" stands at the end of the heading row, followed
 by "below the 70% minimum" when it is)
 
 | Tile | Value | Line under it |
 | --- | --- | --- |
 | Time in range | 72.5% | Below 0.0% · above 27.5% |
 | GRI | 22.0 | A flat line from 0 to 100 in the five zone colors, a dot at the score, then "Zone B" |
-| CV / SD | 24.7% / 38 mg/dL | |
+| CV | 24.7% | SD 38 mg/dL |
+| GMI | 7.0% | 53 mmol/mol |
 | eA1c | 7.0% | 53 mmol/mol |
 
 - **Time in range bar:** one thin horizontal bar, very low → very high. Under it, each range with its cut-offs and share, e.g. "In range (70–180) 72.5%".
@@ -50,7 +51,7 @@ by "below the 70% minimum" when it is)
 
 The GRI is only the number, its zone and the zone's color on the line: no risk grid, no legend and no worked sum, after the reviewers found the grid more than most clinicians need.
 
-**Insulin** (three tiles in a row, in the glucose tiles' columns)
+**Insulin** (three tiles across the page)
 
 | Tile | Value | Line under it |
 | --- | --- | --- |
