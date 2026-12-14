@@ -13,7 +13,7 @@
       }
     },
     "%@ mmol/mol" : {
-      "comment" : "Under eA1c in %: the same estimate in mmol/mol (IFCC)"
+      "comment" : "Under GMI or eA1c in %: the same value in mmol/mol (IFCC)"
     },
     "%@ of programmed" : {
       "comment" : "Under delivered basal: delivered as a share of programmed basal"
@@ -104,20 +104,17 @@
     "3 M" : {
       "comment" : "Short range name: three months"
     },
-    "AGP" : {
-      "comment" : "Export menu chart name: ambulatory glucose profile, glucose percentiles by time of day"
-    },
     "AID Therapy Report" : {
       "comment" : "Report title, at the top of every PDF page and of text exports"
     },
     "Afternoon" : {
       "comment" : "Part of the day: 12–18"
     },
-    "Ambulatory Glucose Profile (AGP)" : {
-      "comment" : "Report section: glucose percentiles by time of day, all days overlaid"
+    "Ambulatory glucose profile: percentiles of sensor glucose by time of day, all days overlaid." : {
+      "comment" : "Heading of the AGP table in the text export's overview"
     },
     "An AGP is usually read over %lld days or more. This report covers less." : {
-      "comment" : "Note on the AGP page for a short report; the argument is the usual minimum number of days"
+      "comment" : "Note on the overview, which carries the AGP, for a short report; the argument is the usual minimum number of days"
     },
     "App" : {
       "comment" : "Report header label for the app name"
@@ -188,6 +185,9 @@
     "Basal schedule in force at the time (changes: %lld)" : {
       "comment" : "Under programmed basal when the schedule changed during the report; the argument is how many times"
     },
+    "Basal suspended %@ per day (zero temp basals and pump suspensions)." : {
+      "comment" : "Time without basal per day on the insulin page; the argument is a duration"
+    },
     "Below %@ · above %@" : {
       "comment" : "Under time in range: time below and time above range",
       "localizations" : {
@@ -253,8 +253,8 @@
         }
       }
     },
-    "CV / SD" : {
-      "comment" : "Statistic label: coefficient of variation and standard deviation of glucose"
+    "CV" : {
+      "comment" : "Statistic label: coefficient of variation of glucose"
     },
     "Carb entry of %@ g exceeds %@ g" : {
       "comment" : "Validation warning; arguments are grams of carbohydrate",
@@ -659,6 +659,9 @@
     },
     "Result" : {
       "comment" : "Table column header"
+    },
+    "SD %@" : {
+      "comment" : "Under the coefficient of variation: the standard deviation of glucose"
     },
     "Sat" : {
       "comment" : "Short weekday name: Saturday"

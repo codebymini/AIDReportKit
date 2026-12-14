@@ -13,7 +13,12 @@ public struct InsulinStatistics: Hashable, Codable, Sendable {
     public var externalBolusUnits: Double
     public var bolusCount: Int
     public var automaticBolusCount: Int
+    /// Pump suspensions only (Suspend Pump records).
     public var suspendedDuration: TimeInterval
+    /// Time without basal: pump suspensions and zero temp basals, overlaps counted once. Loop and
+    /// Trio stop insulin with a zero temp basal, not by suspending the pump, so this is the time
+    /// a reader means by "suspended". `nil` in reports from before it was added.
+    public var basalSuspendedDuration: TimeInterval?
     /// Interval length in days (fractional for partial days).
     public var days: Double
     /// The part of `days` made up of calendar days with at least one insulin record. Per-day
@@ -54,6 +59,8 @@ public struct InsulinStatistics: Hashable, Codable, Sendable {
     public var averageDailyAutomaticBolusCount: Double { perDay(Double(automaticBolusCount)) }
     /// Suspended time per day, in seconds.
     public var averageDailySuspendedDuration: TimeInterval { perDay(suspendedDuration) }
+    /// Time without basal per day, in seconds: pump suspensions and zero temp basals.
+    public var averageDailyBasalSuspendedDuration: TimeInterval { perDay(basalSuspendedDuration ?? suspendedDuration) }
 
     private func perDay(_ total: Double) -> Double { daysWithData > 0 ? total / daysWithData : 0 }
 
@@ -74,6 +81,7 @@ public struct InsulinStatistics: Hashable, Codable, Sendable {
         let boluses = clamped.filter { $0.kind == .bolus }
         let basal = clamped.filter { $0.kind == .basal || $0.kind == .tempBasal }
         let suspends = clamped.filter { $0.kind == .suspend }
+        let zeroBasal = clamped.filter { ($0.kind == .tempBasal || $0.kind == .basal) && $0.duration > 0 && $0.units <= 0.0001 }
 
         let basalUnits = basal.reduce(0) { $0 + $1.units }
         let bolusUnits = boluses.reduce(0) { $0 + $1.units }
@@ -93,6 +101,7 @@ public struct InsulinStatistics: Hashable, Codable, Sendable {
             bolusCount: boluses.count,
             automaticBolusCount: automatic.count,
             suspendedDuration: suspends.reduce(0) { $0 + $1.duration },
+            basalSuspendedDuration: unionDuration((suspends + zeroBasal).map { DateInterval(start: $0.start, end: max($0.start, $0.end)) }),
             days: days,
             daysWithData: dataDays,
             averageDailyDose: dataDays > 0 ? total / dataDays : 0,
@@ -103,5 +112,20 @@ public struct InsulinStatistics: Hashable, Codable, Sendable {
                 return schedule.doses(in: span).reduce(0) { $0 + $1.units }
             }
         )
+    }
+
+    /// The total length of `intervals`, where they overlap counted once.
+    static func unionDuration(_ intervals: [DateInterval]) -> TimeInterval {
+        var total: TimeInterval = 0
+        var current: DateInterval?
+        for interval in intervals.sorted(by: { $0.start < $1.start }) {
+            if let open = current, interval.start <= open.end {
+                current = DateInterval(start: open.start, end: max(open.end, interval.end))
+            } else {
+                total += current?.duration ?? 0
+                current = interval
+            }
+        }
+        return total + (current?.duration ?? 0)
     }
 }

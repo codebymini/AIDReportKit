@@ -87,13 +87,13 @@ extension TherapyReport {
     /// The period an ambulatory glucose profile is usually read over.
     public static let agpMinimumDays = 14
 
-    /// On the AGP page when the report covers less than `agpMinimumDays`: the profile rests on
-    /// fewer days than it is usually read over. `nil` for a long enough report.
+    /// On the overview, under its AGP, when the report covers less than `agpMinimumDays`: the
+    /// profile rests on fewer days than it is usually read over. `nil` for a long enough report.
     public var shortAGPNote: String? {
         // A rolling 14-day report is exactly 14 days long; allow a minute for clocks.
         guard interval.duration < Double(Self.agpMinimumDays) * 86400 - 60 else { return nil }
         return String(localized: "An AGP is usually read over \(Self.agpMinimumDays) days or more. This report covers less.",
-                      bundle: .module, comment: "Note on the AGP page for a short report; the argument is the usual minimum number of days")
+                      bundle: .module, comment: "Note on the overview, which carries the AGP, for a short report; the argument is the usual minimum number of days")
     }
 
     /// `deliveredBasalNote` in fewer words, for under the overview's insulin numbers, where the
@@ -124,7 +124,7 @@ extension TherapyReport {
         if section == .insulinTotalDailyDose, let note = deliveredBasalNote {
             notes.append(ReportNote(.note, note))
         }
-        if section == .ambulatoryGlucoseProfile, summary.glucose != nil, let note = shortAGPNote {
+        if section == .overview, summary.glucose != nil, let note = shortAGPNote {
             notes.append(ReportNote(.note, note))
         }
         if section == .carbsTotals, let note = carbDaysNote {

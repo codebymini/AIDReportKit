@@ -43,10 +43,11 @@ final class ReportTests: XCTestCase {
     func testShortReportsNoteThatAnAGPIsReadOverTwoWeeks() async throws {
         let twoWeeks = try await makeReport()
         XCTAssertNil(twoWeeks.shortAGPNote)
-        let week = try await makeReport(ReportDefinition(range: .week, sections: [.ambulatoryGlucoseProfile]))
+        let week = try await makeReport(ReportDefinition(range: .week, sections: [.overview]))
         let note = try XCTUnwrap(week.shortAGPNote)
         XCTAssertEqual(note, "An AGP is usually read over 14 days or more. This report covers less.")
-        XCTAssertEqual(week.notes(for: .ambulatoryGlucoseProfile), [ReportNote(.note, note)])
+        XCTAssertEqual(week.notes(for: .overview), [ReportNote(.note, note)])
+        XCTAssertTrue(MarkdownReportRenderer().render(week).contains("Ambulatory glucose profile: percentiles of sensor glucose by time of day"))
         XCTAssertFalse(week.notes(for: .glucoseDistribution).contains(ReportNote(.note, note)))
     }
 
@@ -102,6 +103,40 @@ final class ReportTests: XCTestCase {
 
         let empty = ReportBuilder().build(.standard, from: dataset(), now: t0 + day)
         XCTAssertNil(empty.shareOfTotalDailyDose(1, ReportFormatter(report: empty)))
+    }
+
+    func testDatesAndTimesFollowTheReadersLocale() async throws {
+        // Without a locale, as always: ISO dates and a 24-hour clock.
+        let plain = ReportFormatter(unit: .mgdL, timeZone: utc)
+        XCTAssertEqual(plain.dateTime(t0 + 15 * hour + minutes(5)), "2026-01-01 15:05")
+        XCTAssertEqual(plain.day(t0), "2026-01-01")
+        XCTAssertEqual(plain.timeOfDay(minute: 390), "06:30")
+        XCTAssertEqual(plain.hour(15), "15:00")
+
+        // Swedish: dates as ISO, 24-hour clock.
+        let swedish = ReportFormatter(unit: .mgdL, timeZone: utc, locale: Locale(identifier: "sv_SE"))
+        XCTAssertEqual(swedish.dateTime(t0 + 15 * hour + minutes(5)), "2026-01-01 15:05")
+        XCTAssertEqual(swedish.timeOfDay(minute: 390), "06:30")
+        XCTAssertEqual(swedish.hour(15), "15:00")
+
+        // US English: month first, 12-hour clock with AM and PM.
+        func spaced(_ text: String) -> String { text.replacingOccurrences(of: "\u{202F}", with: " ") }
+        let american = ReportFormatter(unit: .mgdL, timeZone: utc, locale: Locale(identifier: "en_US"))
+        XCTAssertEqual(american.day(t0), "1/1/2026")
+        XCTAssertEqual(spaced(american.dateTime(t0 + 15 * hour + minutes(5))), "1/1/2026, 3:05 PM")
+        XCTAssertEqual(spaced(american.timeOfDay(minute: 390)), "6:30 AM")
+        XCTAssertEqual(spaced(american.hour(15)), "3 PM")
+        XCTAssertEqual(spaced(american.hour(0)), "12 AM")
+
+        // The locale travels with the report from the host's options.
+        let report = try await AIDReport.generate(
+            .standard, from: StaticTherapyDataSource(generator.makeDataset()),
+            options: ReportOptions(locale: Locale(identifier: "en_US")), now: generator.interval.end
+        )
+        XCTAssertEqual(report.locale, Locale(identifier: "en_US"))
+        XCTAssertEqual(ReportFormatter(report: report).day(t0), "1/1/2026")
+        let decoded = try JSONReportRenderer().decode(JSONReportRenderer().render(report))
+        XCTAssertEqual(decoded.locale, Locale(identifier: "en_US"))
     }
 
     func testMedianOfAnEvenCount() {
@@ -229,8 +264,8 @@ final class ConformanceTests: XCTestCase {
     }
 
     func testPresetsNamingARemovedSectionStillLoad() throws {
-        // Saved before the AGP page (glucosePercentileByTime) was removed.
-        let json = #"{"name": "Endo visit", "range": {"lastDays": {"_0": 90}}, "sections": ["overview", "glucosePercentileByTime", "glucoseDistribution"]}"#
+        // Saved before the AGP pages (glucosePercentileByTime, later ambulatoryGlucoseProfile) were removed.
+        let json = #"{"name": "Endo visit", "range": {"lastDays": {"_0": 90}}, "sections": ["overview", "glucosePercentileByTime", "ambulatoryGlucoseProfile", "glucoseDistribution"]}"#
         let definition = try JSONDecoder().decode(ReportDefinition.self, from: Data(json.utf8))
         XCTAssertEqual(definition.name, "Endo visit")
         XCTAssertEqual(definition.range, .threeMonths)

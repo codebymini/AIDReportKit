@@ -1,13 +1,17 @@
 # What's on each report page
 
 The PDF has one page per section, in this order. The export sheet preselects the pages marked
-**default**; the by-day pages are opt-in and need at least two days. The AGP is on the overview and, at full size, on a page of its own; the GRI grid is on the overview only.
+**default**; the by-day pages are opt-in and need at least two days. The AGP is on the overview, as large as the page allows; the GRI is a number and a colored line in the overview's GRI tile.
 The sheet offers the last day, week, two weeks, month or three months, with two weeks (the period an
 AGP is usually read over) preselected when the app keeps that much. Glucose is shown in the
 user's unit (mg/dL or mmol/L). Insulin and carbs are per-day averages, never period totals.
-Examples below are from 14 days of synthetic data. [`sample-report.pdf`](sample-report.pdf) has the eight default pages; the optional ones are described from the same data with every page switched on.
+Examples below are from 14 days of synthetic data. [`sample-report.pdf`](sample-report.pdf) has the seven default pages; the optional ones are described from the same data with every page switched on.
 
 ## On every page
+
+Dates and times are written as the reader's phone writes them when the app passes its locale
+(`ReportOptions.locale`): the region's date order and its 12- or 24-hour clock, e.g.
+"1/15/2026, 3:05 PM" in the US. Without one they read "2026-01-15 15:05", as in the examples below.
 
 - **Header:**
   - "AID Therapy Report", and the patient name if one was entered. The app is named under Software, and a preset's name is not printed.
@@ -35,25 +39,23 @@ programmed basal uses (Insulin page), and what delivered basal counts (Insulin p
 basal is the scheduled basal and temp basals, with suspensions taken off. Automatic boluses (SMBs)
 count as bolus."
 
-**Glucose** (four tiles in a row; "CGM coverage 99%" stands at the end of the heading row, followed
+**Glucose** (five tiles across the page; "CGM coverage 99%" stands at the end of the heading row, followed
 by "below the 70% minimum" when it is)
 
 | Tile | Value | Line under it |
 | --- | --- | --- |
 | Time in range | 72.5% | Below 0.0% · above 27.5% |
-| GRI | 22.0 | Zone B |
-| CV / SD | 24.7% / 38 mg/dL | |
+| GRI | 22.0 | A flat line from 0 to 100 in the five zone colors, a dot at the score, then "Zone B" |
+| CV | 24.7% | SD 38 mg/dL |
+| GMI | 7.0% | 53 mmol/mol |
 | eA1c | 7.0% | 53 mmol/mol |
 
 - **Time in range bar:** one thin horizontal bar, very low → very high. Under it, each range with its cut-offs and share, e.g. "In range (70–180) 72.5%".
-- **Mini AGP:** median with 25–75% and 5–95% bands by time of day, plus the low and high threshold lines. The caption names the bands, so there is no legend. The AGP page has the same chart at full size.
+- **AGP:** median with 25–75% and 5–95% bands by time of day, plus the low and high threshold lines, with a legend and a caption that explains the median and the bands. It takes the height the rest of the page leaves; there is no separate AGP page. A report under 14 days opens the page with "An AGP is usually read over 14 days or more. This report covers less."
 
-**Glycemia Risk Index** (bottom left; the score and zone are the GRI tile above)
+The GRI is only the number, its zone and the zone's color on the line: no risk grid, no legend and no worked sum, after the reviewers found the grid more than most clinicians need.
 
-- The zone triangles A–E, with the hypoglycemia component on the x axis and the hyperglycemia component on the y axis. A dot marks this period. The zone legend stands beside the grid.
-- No worked sum and no explanation.
-
-**Insulin** (bottom right, one number under the other)
+**Insulin** (three tiles across the page)
 
 | Tile | Value | Line under it |
 | --- | --- | --- |
@@ -75,15 +77,7 @@ Under the three tiles, what delivered basal counts, in fewer words than on the I
 - **Next to the bar:** mean, median, standard deviation, coefficient of variation, GMI, lowest / highest.
 - **"By time of day":** the report's range stands at the right of the heading ("Last 14 days (…)"), as in the page header, since the page has two parts. One full-height stacked bar each for night (00–06), morning (06–12), afternoon (12–18) and evening (18–24), all days overlaid, as wide as the bar above. All four keep their place even when one has no readings. Under each part's hours stands its mean glucose (e.g. "142 mg/dL"). Each range's share is printed inside its segment when it is at least 6%; the legend names the ranges. These are the same parts of the day as LoopFollow's statistics.
 
-## 3. Ambulatory Glucose Profile (AGP) (default)
-
-- **Chart:** the overview's AGP at full size: median with 25–75% and 5–95% bands by time of day, all days overlaid, plus the low and high threshold lines.
-- **Legend:** names the two bands and the median.
-- **Caption:** explains the median and the bands.
-- **Short report:** under 14 days the page opens with "An AGP is usually read over 14 days or more. This report covers less."
-- **Text export:** one row per hour with the 5%, 25%, median, 75% and 95% values.
-
-## 4. Daily Glucose Overlay (default)
+## 3. Daily Glucose Overlay (default)
 
 - **Chart:** every day's sensor glucose drawn over the others by time of day, midnight to midnight, one line per day, each day in its own color. A line breaks where the sensor was away for more than 20 minutes.
 - **Also drawn:** the target range shaded, and the low and high threshold lines. No median or average; that is the AGP page.
@@ -91,7 +85,7 @@ Under the three tiles, what delivered basal counts, in fewer words than on the I
 - **Caption:** says what the lines are and how many days are drawn.
 - **Text export:** the number of days only; the chart is in the PDF.
 
-## 5. Glucose Percentiles by Day (by day)
+## 4. Glucose Percentiles by Day (by day)
 
 - **Chart:** one box per day.
   - Whisker 5–95%, box 25–75%, dot at the median.
@@ -100,12 +94,12 @@ Under the three tiles, what delivered basal counts, in fewer words than on the I
 - **Caption:** "Per day: whisker 5–95%, box 25–75%, dot median (mg/dL)."
 - **No numbers on the page.**
 
-## 6. Sensor Glucose Distribution by Day (by day)
+## 5. Sensor Glucose Distribution by Day (by day)
 
 - **Chart:** one 100% stacked bar per day: very low, low, in range, high, very high.
 - **No numbers or caption on the page.**
 
-## 7. Average Glucose by Day (by day)
+## 6. Average Glucose by Day (by day)
 
 - **Numbers:**
   - Days with data, e.g. "14 of 14".
@@ -119,7 +113,7 @@ Under the three tiles, what delivered basal counts, in fewer words than on the I
 - **Caption:** explains the colors and counts.
 - **Low coverage:** days under 50% CGM coverage are marked `*`, with the note "Under 50% CGM coverage that day."
 
-## 8. Nutrition (default)
+## 7. Nutrition (default)
 
 Carbohydrates, with fat and protein for those who log them. The export sheet lists it as "Total Meals" under "Nutrition".
 
@@ -134,7 +128,7 @@ Carbohydrates, with fat and protein for those who log them. The export sheet lis
 - **Chart:** carbs per day. When fat or protein was logged, three bars side by side per day (carbs orange, fat brown, protein teal) with a legend. They are not stacked, since the grams do not add up to anything useful.
 - **Not counted as carb entries:** fat/protein-only meals.
 
-## 9. Insulin (default)
+## 8. Insulin (default)
 
 - **Numbers** (named as on the Overview):
   - Total daily dose.
@@ -142,11 +136,11 @@ Carbohydrates, with fat and protein for those who log them. The export sheet lis
   - Delivered basal per day, with "48% of total daily dose" and "99% of programmed" under it (the second only with a basal schedule).
   - Programmed basal per day ("–" without a basal schedule).
   - Bolus per day.
-  - Suspended per day.
+  - Basal suspended per day, with "Zero temp basals and pump suspensions" under it: the time without basal. Loop and Trio stop insulin with zero temp basals, so pump suspensions alone would read 0 min.
   - Manual bolus per day and automatic bolus per day (SMB), each with its share of total daily dose under it ("42% of total daily dose"); external bolus per day the same way, only when there was any.
 - **Chart:** stacked basal + bolus per day.
 
-## 10. Settings (default)
+## 9. Settings (default)
 
 Every setting is on this page.
 
@@ -164,7 +158,7 @@ Every setting is on this page.
 - "Settings in force when the report was made. Changes during the period are not shown."
 - **Nothing supplied:** "The app supplied no settings."
 
-## 11. Bolus Distribution (opt-in)
+## 10. Bolus Distribution (opt-in)
 
 - **Numbers:**
   - Manual bolus per day.
@@ -174,7 +168,7 @@ Every setting is on this page.
   - Automatic boluses per day.
 - **Chart:** stacked manual / automatic (SMB) / external per day.
 
-## 12. Data Quality (default)
+## 11. Data Quality (default)
 
 - **Numbers:**
   - CGM coverage.

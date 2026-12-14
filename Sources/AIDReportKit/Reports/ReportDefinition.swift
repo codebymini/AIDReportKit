@@ -73,7 +73,6 @@ public enum ReportRange: Hashable, Codable, Sendable {
 public enum ReportSection: String, Codable, CaseIterable, Sendable, Identifiable {
     case overview
     case glucoseDistribution
-    case ambulatoryGlucoseProfile
     case glucoseDailyOverlay
     case glucosePercentileByDay
     case glucoseDistributionByDay
@@ -112,7 +111,7 @@ public enum ReportSection: String, Codable, CaseIterable, Sendable, Identifiable
         switch self {
         case .overview, .dataQuality: return .summary
         case .glucoseDistribution, .glucoseDistributionByDay, .glucosePercentileByDay,
-             .glucoseHeatmapByDay, .glucoseDailyOverlay, .ambulatoryGlucoseProfile:
+             .glucoseHeatmapByDay, .glucoseDailyOverlay:
             return .glucose
         case .insulinTotalDailyDose, .therapySettings, .insulinBolusDistribution: return .insulin
         case .carbsTotals: return .carbs
@@ -127,8 +126,6 @@ public enum ReportSection: String, Codable, CaseIterable, Sendable, Identifiable
             return String(localized: "Overview", bundle: .module, comment: "Report category and section heading")
         case .glucoseDistribution:
             return String(localized: "Distribution", bundle: .module, comment: "Export menu chart name: time in ranges")
-        case .ambulatoryGlucoseProfile:
-            return String(localized: "AGP", bundle: .module, comment: "Export menu chart name: ambulatory glucose profile, glucose percentiles by time of day")
         case .glucoseDailyOverlay:
             return String(localized: "Daily Overlay", bundle: .module, comment: "Export menu chart name: every day's glucose trace drawn over the others")
         case .glucosePercentileByDay:
@@ -163,8 +160,6 @@ public enum ReportSection: String, Codable, CaseIterable, Sendable, Identifiable
             return String(localized: "Glucose Percentiles by Day", bundle: .module, comment: "Report section: glucose percentiles for each day")
         case .glucoseHeatmapByDay:
             return String(localized: "Average Glucose by Day", bundle: .module, comment: "Report section: calendar shaded by each day's average glucose")
-        case .ambulatoryGlucoseProfile:
-            return String(localized: "Ambulatory Glucose Profile (AGP)", bundle: .module, comment: "Report section: glucose percentiles by time of day, all days overlaid")
         case .glucoseDailyOverlay:
             return String(localized: "Daily Glucose Overlay", bundle: .module, comment: "Report section: every day's glucose trace drawn over the others")
         case .insulinTotalDailyDose:
@@ -198,7 +193,7 @@ public enum ReportSection: String, Codable, CaseIterable, Sendable, Identifiable
         case .glucosePercentileByDay, .glucoseDistributionByDay, .glucoseHeatmapByDay,
              .carbsTotals, .insulinTotalDailyDose, .insulinBolusDistribution:
             return true
-        case .overview, .glucoseDistribution, .ambulatoryGlucoseProfile, .glucoseDailyOverlay, .therapySettings, .dataQuality:
+        case .overview, .glucoseDistribution, .glucoseDailyOverlay, .therapySettings, .dataQuality:
             return false
         }
     }
@@ -212,7 +207,7 @@ public struct ReportDefinition: Hashable, Codable, Sendable {
     public var sections: [ReportSection]
 
     public static let defaultSections: [ReportSection] = [
-        .overview, .glucoseDistribution, .ambulatoryGlucoseProfile, .glucoseDailyOverlay,
+        .overview, .glucoseDistribution, .glucoseDailyOverlay,
         .carbsTotals, .insulinTotalDailyDose, .therapySettings, .dataQuality,
     ]
 
@@ -230,8 +225,8 @@ public struct ReportDefinition: Hashable, Codable, Sendable {
     }
 
     /// Skips sections this version does not know, so saved presets keep loading after a section
-    /// is removed (the GRI page, `glycemiaRiskIndex`, now part of the overview) or one from a
-    /// newer version appears.
+    /// is removed (the GRI page, `glycemiaRiskIndex`, and the AGP page, `ambulatoryGlucoseProfile`,
+    /// both now part of the overview) or one from a newer version appears.
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         name = try container.decode(String.self, forKey: .name)

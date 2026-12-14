@@ -13,6 +13,9 @@
     "5–95%" : {
       "comment" : "Chart series: 5th to 95th percentile band"
     },
+    "Ambulatory glucose profile: glucose by time of day (%@), all days overlaid. The line is the median: half of the readings at that time of day are above it, half below. The dark band holds the middle half of the readings (25–75%%), the light band nine in ten (5–95%%)." : {
+      "comment" : "Caption of the AGP chart on the overview page; the argument is the glucose unit"
+    },
     "Automatic" : {
       "comment" : "Bolus type / chart series: SMB / automatic bolus"
     },
@@ -30,6 +33,9 @@
     },
     "Basal record coverage" : {
       "comment" : "Statistic label: share of time covered by basal records"
+    },
+    "Basal suspended per day" : {
+      "comment" : "Statistic label: average time per day without basal, zero temp basals and pump suspensions"
     },
     "Bolus" : {
       "comment" : "Insulin type / chart series"
@@ -134,15 +140,6 @@
     "Glucose" : {
       "comment" : "Overview page heading above the glucose numbers"
     },
-    "Glucose by time of day (%@), all days overlaid. The line is the median: half of the readings at that time of day are above it, half below. The dark band holds the middle half of the readings (25–75%%), the light band nine in ten (5–95%%). The horizontal lines are the low and high thresholds." : {
-      "comment" : "Caption of the AGP page; the argument is the glucose unit"
-    },
-    "Glucose by time of day (%@), all days overlaid: median with 25–75%% and 5–95%% bands." : {
-      "comment" : "Caption of the small AGP chart on the overview page; the argument is the glucose unit"
-    },
-    "Glycemia Risk Index" : {
-      "comment" : "Overview page heading above the GRI grid"
-    },
     "Grams per day: carbohydrates, fat and protein." : {
       "comment" : "Chart caption on the nutrition page when fat and protein were logged"
     },
@@ -151,12 +148,6 @@
     },
     "High" : {
       "comment" : "Glucose band, short"
-    },
-    "Hyperglycemia component (%)" : {
-      "comment" : "GRI grid vertical axis title"
-    },
-    "Hypoglycemia component (%)" : {
-      "comment" : "GRI grid horizontal axis title"
     },
     "In range" : {
       "comment" : "Glucose band, short"
@@ -283,9 +274,6 @@
     "Standard deviation" : {
       "comment" : "Statistic label"
     },
-    "Suspended per day" : {
-      "comment" : "Statistic label: average pump suspension time per day"
-    },
     "The app supplied no settings." : {
       "comment" : "Settings page when there is nothing to show"
     },
@@ -304,19 +292,8 @@
     "Warnings" : {
       "comment" : "Count of validation warnings"
     },
-    "Zone %@" : {
-      "comment" : "Beside the GRI score on the overview page: its zone letter A–E"
-    },
-    "Zone %@ (%@)" : {
-      "comment" : "GRI grid legend entry; arguments are the zone letter and its score range",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Zone %1$@ (%2$@)"
-          }
-        }
-      }
+    "Zero temp basals and pump suspensions" : {
+      "comment" : "Under basal suspended per day: what it counts"
     }
   },
   "version" : "1.0"

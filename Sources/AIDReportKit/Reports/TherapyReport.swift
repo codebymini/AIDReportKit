@@ -7,7 +7,9 @@ public struct TherapyReport: Hashable, Codable, Sendable {
     /// 4: glucose statistics weigh time (five-minute slots), per-day insulin and carb averages
     ///    divide by `daysWithData`; `minimumGlucoseCoverage` and `basalScheduleSource` added.
     /// 5: `dayPeriods` carry their mean glucose.
-    public static let currentSchemaVersion = 5
+    /// 6: insulin statistics carry `basalSuspendedDuration`; the `ambulatoryGlucoseProfile`
+    ///    section is gone (the AGP is on the overview); `locale` added.
+    public static let currentSchemaVersion = 6
 
     public var schemaVersion: Int
     public var definition: ReportDefinition
@@ -34,6 +36,9 @@ public struct TherapyReport: Hashable, Codable, Sendable {
     public var minimumGlucoseCoverage: Double
     /// Which basal schedule programmed basal and filled basal gaps rest on.
     public var basalScheduleSource: BasalScheduleSource
+    /// How dates and times are written: the reader's region and 12- or 24-hour clock, as the
+    /// host passed them (`ReportOptions.locale`). `nil` writes them as "2026-01-31 14:05".
+    public var locale: Locale?
 
     public var displayUnit: GlucoseUnit { source.displayUnit }
 
@@ -80,6 +85,10 @@ public struct ReportOptions: Sendable {
     public var therapySettings: TherapySettingsSnapshot?
     public var agpBucketMinutes: Int
     public var metadata: ReportMetadata
+    /// How the report writes dates and times. Pass the reader's (`Locale.current`) so they read
+    /// as everywhere else on their phone, 12- or 24-hour clock included. `nil` writes them as
+    /// "2026-01-31 14:05" whatever the device's settings.
+    public var locale: Locale?
 
     public init(
         thresholds: GlucoseThresholds = .consensus,
@@ -89,7 +98,8 @@ public struct ReportOptions: Sendable {
         basalScheduleHistory: BasalScheduleHistory? = nil,
         therapySettings: TherapySettingsSnapshot? = nil,
         agpBucketMinutes: Int = 60,
-        metadata: ReportMetadata = ReportMetadata()
+        metadata: ReportMetadata = ReportMetadata(),
+        locale: Locale? = nil
     ) {
         self.thresholds = thresholds
         self.validation = validation
@@ -99,6 +109,7 @@ public struct ReportOptions: Sendable {
         self.therapySettings = therapySettings
         self.agpBucketMinutes = agpBucketMinutes
         self.metadata = metadata
+        self.locale = locale
     }
 
     /// The settings a report prints: `therapySettings` with the basal schedule filled in.
@@ -170,7 +181,8 @@ public struct ReportBuilder: Sendable {
             dataSpan: clean.dataSpan,
             settings: options.reportedSettings,
             minimumGlucoseCoverage: options.validation.minimumGlucoseCoverage,
-            basalScheduleSource: scheduleSource
+            basalScheduleSource: scheduleSource,
+            locale: options.locale
         )
     }
 }

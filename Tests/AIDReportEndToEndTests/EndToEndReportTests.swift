@@ -457,7 +457,8 @@ final class EndToEndReportTests: XCTestCase {
             // Overview
             "| Time in range | 37.5% (Below 25.0% · above 37.5%) |",
             "| GRI | 100.0 (Zone E) |",
-            "| CV / SD | 54.8% / 79 mg/dL |",
+            "| CV | 54.8% (SD 79 mg/dL) |",
+            "| GMI | 6.8% (51 mmol/mol) |",
             "| eA1c | 6.7% (49 mmol/mol) |",
             "| Total daily dose | 37.3 U |",
             "| CGM coverage | 100% |",
@@ -492,7 +493,7 @@ final class EndToEndReportTests: XCTestCase {
         XCTAssertEqual(ReportSection.Category.allCases, [.summary, .glucose, .carbs, .insulin])
         XCTAssertEqual(ReportSection.Category.summary.sections, [.overview, .dataQuality])
         XCTAssertEqual(ReportSection.Category.glucose.sections.map(\.menuTitle),
-                       ["Distribution", "AGP", "Daily Overlay", "Percentile (by day)", "Distribution (by day)", "Heatmap (by day)"])
+                       ["Distribution", "Daily Overlay", "Percentile (by day)", "Distribution (by day)", "Heatmap (by day)"])
         XCTAssertEqual(ReportSection.Category.carbs.sections.map(\.menuTitle), ["Total Meals"])
         XCTAssertEqual(ReportSection.Category.insulin.sections.map(\.menuTitle), ["Insulin", "Settings", "Bolus Distribution"])
         XCTAssertTrue(ReportDefinition.defaultSections.contains(.therapySettings), "every setting is on one page, printed by default")
@@ -564,7 +565,7 @@ final class EndToEndReportTests: XCTestCase {
         XCTAssertEqual(report.summary.glucose?.mean ?? 0, 145, accuracy: accuracy) // stored in mg/dL
         let markdown = MarkdownReportRenderer().render(report)
         XCTAssertTrue(markdown.contains("| Mean | 8.0 mmol/L |")) // 145 / 18.015588
-        XCTAssertTrue(markdown.contains("| CV / SD | 54.8% / 4.4 mmol/L |"))
+        XCTAssertTrue(markdown.contains("| CV | 54.8% (SD 4.4 mmol/L) |"))
         XCTAssertTrue(markdown.contains("In range (3.9–10.0)"))
     }
 
@@ -591,9 +592,10 @@ final class EndToEndReportTests: XCTestCase {
             XCTAssertFalse(page.contains("mg/dL"), "\(section) prints mg/dL in an mmol/L report")
             XCTAssertTrue(page.contains("Page "), "\(section) lost its footer: the page overflows")
         }
-        let overview = try text(.overview)
+        // Joined where a tile's line wraps.
+        let overview = try text(.overview).split(whereSeparator: \.isWhitespace).joined(separator: " ")
         // 79 mg/dL of SD is 4.4 mmol/L; percentages, GRI and eA1c do not change with the unit.
-        for expected in ["37.5%", "Below 25.0% · above 37.5%", "54.8% / 4.4 mmol/L", "6.7%", "49 mmol/mol", "Zone E", "CGM coverage", "100%",
+        for expected in ["37.5%", "Below 25.0% · above 37.5%", "54.8%", "SD 4.4 mmol/L", "6.7%", "49 mmol/mol", "Zone E", "CGM coverage", "100%",
                          "Very low (<3.0)", "Low (3.0–<3.9)", "In range (3.9–10.0)", "High (>10.0–13.9)", "Very high (>13.9)", "(mmol/L)"] {
             XCTAssertTrue(overview.contains(expected), "Overview page is missing: \(expected)")
         }
@@ -606,7 +608,7 @@ final class EndToEndReportTests: XCTestCase {
         for expected in ["8.3 mmol/L", "7.8 mmol/L", "In range (3.9–10.0)"] { // the days' means, 150 and 140 mg/dL
             XCTAssertTrue(heatmap.contains(expected), "Heatmap page is missing: \(expected)")
         }
-        XCTAssertTrue(try text(.ambulatoryGlucoseProfile).contains("mmol/L"))
+        XCTAssertTrue(try text(.overview).contains("mmol/L"))
         let settings = try text(.therapySettings)
         for expected in ["3.0", "5.5", "6.0"] { // ISF 54 mg/dL per U, target 99–108 mg/dL
             XCTAssertTrue(settings.contains(expected), "Settings page is missing: \(expected)")
@@ -693,13 +695,18 @@ final class EndToEndReportTests: XCTestCase {
             let index = try XCTUnwrap(report.renderableSections.firstIndex(of: section))
             return try XCTUnwrap(document.page(at: index)?.string)
         }
-        let overview = try text(.overview)
+        // Joined where a tile's line wraps.
+        func flat(_ text: String) -> String { text.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+        let overview = flat(try text(.overview))
         XCTAssertFalse(overview.contains("Golden"), "a preset's name is not printed")
-        for expected in ["AID Therapy Report", "Time in range", "37.5%", "Below 25.0% · above 37.5%", "GRI", "100.0", "Zone E", "CV / SD", "54.8% / 79 mg/dL",
-                         "eA1c", "6.7%", "49 mmol/mol", "CGM coverage", "100%", "Today's basal schedule, for the whole period", "Total daily dose", "37.3 U", "Programmed basal per day", "Delivered basal per day",
-                         "24.0 U", "64% of total daily dose · 100% of programmed", "Glycemia Risk Index", "Zone A (0–20)", "Zone E (>80–100)",
-                         "Hypoglycemia component (%)", "Hyperglycemia component (%)", "Dexcom G7", "Page 1 of \(ReportSection.allCases.count)"] {
+        for expected in ["AID Therapy Report", "Time in range", "37.5%", "Below 25.0% · above 37.5%", "GRI", "100.0", "Zone E", "CV", "54.8%", "SD 79 mg/dL",
+                         "GMI", "6.8%", "51 mmol/mol", "eA1c", "6.7%", "49 mmol/mol", "CGM coverage", "100%", "Today's basal schedule, for the whole period", "Total daily dose", "37.3 U", "Programmed basal per day", "Delivered basal per day",
+                         "24.0 U", "64% of total daily dose · 100% of programmed", "Dexcom G7", "Page 1 of \(ReportSection.allCases.count)"] {
             XCTAssertTrue(overview.contains(expected), "Overview page is missing: \(expected)")
+        }
+        // The GRI is a number and a colored line: no risk grid, axes or zone legend.
+        for gone in ["Glycemia Risk Index", "Zone A (0–20)", "Hypoglycemia component (%)"] {
+            XCTAssertFalse(overview.contains(gone), "Overview page still has: \(gone)")
         }
         let distribution = try text(.glucoseDistribution)
         for expected in ["In range (70–180)", "37.5%", "Tight range (70–140)", "By time of day", "Night", "00–06", "Morning", "Afternoon", "Evening", "18–24", "50%"] {
@@ -711,9 +718,10 @@ final class EndToEndReportTests: XCTestCase {
             XCTAssertTrue(overlay.contains(expected), "Overlay page is missing: \(expected)")
         }
         XCTAssertFalse(overlay.contains("Median"), "the overlay shows the days alone")
-        let agp = try text(.ambulatoryGlucoseProfile)
-        for expected in ["Ambulatory Glucose Profile (AGP)", "Median", "25–75%", "5–95%"] {
-            XCTAssertTrue(agp.contains(expected), "AGP page is missing: \(expected)")
+        // The AGP is on the overview only, with its legend.
+        let overviewPage = try text(.overview)
+        for expected in ["Ambulatory glucose profile", "Median", "25–75%", "5–95%"] {
+            XCTAssertTrue(overviewPage.contains(expected), "Overview is missing its AGP: \(expected)")
         }
         let heatmap = try text(.glucoseHeatmapByDay)
         for expected in ["Average Glucose by Day", "2 of 2", "150 mg/dL", "2026-01-01", "140 mg/dL", "2026-01-02", "Thu", "Fri", "No data", "In range (70–180)", "High (>180–250)", "Very high (>250)"] {

@@ -5,7 +5,7 @@ apps: **Loop**, **Trio** and **LoopFollow**. It reads glucose, insulin and carbs
 store, from **Nightscout**, or from **Apple Health**, checks the data, and produces the same numbers
 and the same report everywhere.
 
-- **The report:** [`Docs/sample-report.pdf`](Docs/sample-report.pdf) shows the eight default pages
+- **The report:** [`Docs/sample-report.pdf`](Docs/sample-report.pdf) shows the seven default pages
   on synthetic data. [`Docs/report-pages.md`](Docs/report-pages.md) lists what is on each page.
 - **Output:** a multi-page PDF, Markdown, JSON and CSV.
 - **In the app:** `ReportExportView` is a ready-made export sheet with range, page selection and
@@ -78,14 +78,21 @@ let source = MergedTherapyDataSource([nightscout, health])
 let definition = ReportDefinition(
     name: "Endo visit",
     range: .threeMonths,
-    sections: [.overview, .glucoseDistribution, .ambulatoryGlucoseProfile, .glucoseDailyOverlay,
+    sections: [.overview, .glucoseDistribution, .glucoseDailyOverlay,
                .insulinTotalDailyDose, .carbsTotals, .dataQuality]
 )
 let profile = try await nightscout.profile()
 // Every basal schedule the site has had over the period, so days before a change are counted
 // with the schedule in force then. Without it the report uses today's schedule and says so.
 let history = try? await nightscout.basalScheduleHistory(in: definition.range.resolve())
-let options = ReportOptions(basalSchedule: profile.basalSchedule, basalScheduleHistory: history, therapySettings: profile.therapySettings)
+// The header a follower can read from the site: the looping app and version, the pump and CGM
+// when the app uploads them, and its loop mode (Loop's closed loop and dosing strategy, Trio's
+// dosing mode). Without a looping app's device status the header names the follower.
+let device = try? await nightscout.deviceInfo()
+let metadata = (device ?? NightscoutDeviceInfo()).metadata(follower: "LoopFollow", followerVersion: "9.0")
+// Dates and times as the reader's phone writes them (region, 12- or 24-hour clock).
+let options = ReportOptions(basalSchedule: profile.basalSchedule, basalScheduleHistory: history,
+                            therapySettings: profile.therapySettings, metadata: metadata, locale: .current)
 let report = try await AIDReport.generate(definition, from: source, options: options)
 
 let markdown = MarkdownReportRenderer().render(report)

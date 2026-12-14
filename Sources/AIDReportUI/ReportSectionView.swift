@@ -42,7 +42,6 @@ public struct ReportSectionView: View {
         case .glucoseDistributionByDay: DistributionByDayPage(report: report)
         case .glucosePercentileByDay: PercentilesByDayPage(report: report)
         case .glucoseHeatmapByDay: GlucoseHeatmapPage(report: report)
-        case .ambulatoryGlucoseProfile: AGPPage(report: report)
         case .glucoseDailyOverlay: DailyOverlayPage(report: report)
         case .insulinTotalDailyDose: TotalDailyDosePage(report: report)
         case .therapySettings: TherapySettingsPage(report: report)
@@ -257,9 +256,10 @@ extension View {
     /// Day labels on the report's clock. Charts prints dates on the device's clock, which for a
     /// follower in another time zone names the day before or after the one the bar stands for.
     func reportDayAxis(_ report: TherapyReport) -> some View {
-        let format = Date.FormatStyle(date: .omitted, time: .omitted, calendar: report.dayCalendar, timeZone: report.source.timeZone)
+        var format = Date.FormatStyle(date: .omitted, time: .omitted, calendar: report.dayCalendar, timeZone: report.source.timeZone)
             .day()
             .month(.abbreviated)
+        if let locale = report.locale { format = format.locale(locale) }
         return chartXAxis {
             AxisMarks(values: .automatic) { _ in
                 AxisGridLine()
@@ -289,15 +289,20 @@ struct OverviewPage: View {
             group(String(localized: "Glucose", bundle: .module, comment: "Overview page heading above the glucose numbers"),
                   trailing: report.overviewCoverage(f)) {
                 if let g = report.summary.glucose, !metrics.glucose.isEmpty {
-                    tiles(metrics.glucose)
+                    // The GRI, the second tile (`overviewMetrics`), carries its zone line under the score.
+                    tiles(metrics.glucose, columns: metrics.glucose.count,
+                          accessories: [1: AnyView(GRIZoneLine(gri: g.gri).padding(.vertical, 3))])
                     TimeInRangeStrip(tir: g.timeInRanges, thresholds: report.thresholds, formatter: f)
                     if AGPChart.hasData(report) {
+                        // The ambulatory glucose profile, as large as the rest of the page allows.
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(String(localized: "Glucose by time of day (\(report.displayUnit.rawValue)), all days overlaid: median with 25–75% and 5–95% bands.",
-                                        bundle: .module, comment: "Caption of the small AGP chart on the overview page; the argument is the glucose unit"))
+                            Text(String(localized: "Ambulatory glucose profile: glucose by time of day (\(report.displayUnit.rawValue)), all days overlaid. The line is the median: half of the readings at that time of day are above it, half below. The dark band holds the middle half of the readings (25–75%), the light band nine in ten (5–95%).",
+                                        bundle: .module, comment: "Caption of the AGP chart on the overview page; the argument is the glucose unit"))
                                 .font(Self.labelFont)
                                 .foregroundStyle(Color.gray)
-                            AGPChart(report: report, axisFont: Self.labelFont).frame(height: 160)
+                                .fixedSize(horizontal: false, vertical: true)
+                            AGPChart(report: report, axisFont: Self.labelFont, showsLegend: true)
+                                .frame(minHeight: 220, maxHeight: .infinity)
                         }
                         .padding(.top, 4)
                     }
@@ -305,37 +310,16 @@ struct OverviewPage: View {
                     NoDataView()
                 }
             }
-            // The risk grid and the insulin numbers share a row, so the page still fits one sheet.
-            HStack(alignment: .top, spacing: 28) {
-                if let gri = report.summary.glucose?.gri {
-                    VStack(alignment: .leading, spacing: 10) {
-                        // The score stands at the end of the heading row, above the zone legend.
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(String(localized: "Glycemia Risk Index", bundle: .module, comment: "Overview page heading above the GRI grid"))
-                                .font(Self.headingFont)
-                            Spacer(minLength: 8)
-                            Text(verbatim: f.number(gri.score)).font(Self.valueFont).monospacedDigit()
-                            Text(String(localized: "Zone \(gri.zone.rawValue)", bundle: .module,
-                                        comment: "Beside the GRI score on the overview page: its zone letter A–E"))
-                                .font(Self.labelFont)
-                                .foregroundStyle(Color.gray)
-                        }
-                        GRIRiskGrid(gri: gri, formatter: f).frame(width: 300, height: 180)
-                    }
-                    .frame(width: 300)
-                }
-                group(String(localized: "Insulin", bundle: .module, comment: "Overview page heading above the insulin numbers")) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        ForEach(metrics.insulin.indices, id: \.self) { tile(metrics.insulin[$0]) }
-                        if let note = report.deliveredBasalShortNote {
-                            Text(note)
-                                .font(Self.labelFont)
-                                .foregroundStyle(Color.gray)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+            group(String(localized: "Insulin", bundle: .module, comment: "Overview page heading above the insulin numbers")) {
+                VStack(alignment: .leading, spacing: 10) {
+                    tiles(metrics.insulin, columns: metrics.insulin.count)
+                    if let note = report.deliveredBasalShortNote {
+                        Text(note)
+                            .font(Self.labelFont)
+                            .foregroundStyle(Color.gray)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -358,14 +342,16 @@ struct OverviewPage: View {
         }
     }
 
-    /// Rows of `columns` equal tiles, so glucose and insulin numbers line up in the same columns.
-    private func tiles(_ metrics: [TherapyReport.OverviewMetric], columns: Int = OverviewPage.columns) -> some View {
+    /// Rows of `columns` equal tiles across the page.
+    /// `accessories` stand under the value of the tile at that index.
+    private func tiles(_ metrics: [TherapyReport.OverviewMetric], columns: Int = OverviewPage.columns,
+                       accessories: [Int: AnyView] = [:]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(stride(from: 0, to: metrics.count, by: columns)), id: \.self) { start in
                 let row = Array(metrics[start ..< min(start + columns, metrics.count)])
                 HStack(alignment: .top, spacing: 14) {
                     ForEach(row.indices, id: \.self) { index in
-                        tile(row[index])
+                        tile(row[index], accessory: accessories[start + index])
                     }
                     ForEach(row.count ..< columns, id: \.self) { _ in
                         Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
@@ -375,7 +361,7 @@ struct OverviewPage: View {
         }
     }
 
-    private func tile(_ metric: TherapyReport.OverviewMetric) -> some View {
+    private func tile(_ metric: TherapyReport.OverviewMetric, accessory: AnyView? = nil) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(metric.label).font(Self.labelFont).foregroundStyle(Color.gray)
             Text(metric.value)
@@ -383,8 +369,12 @@ struct OverviewPage: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+            if let accessory {
+                accessory
+            }
             if let detail = metric.detail {
                 Text(detail).font(Self.labelFont).monospacedDigit().foregroundStyle(Color.gray)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -656,26 +646,6 @@ struct AGPChart: View {
 
 /// The ambulatory glucose profile on a page of its own: the overview's chart at full size, with a
 /// legend for the bands.
-@available(iOS 16.0, macOS 13.0, *)
-struct AGPPage: View {
-    let report: TherapyReport
-
-    var body: some View {
-        if AGPChart.hasData(report) {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(String(localized: "Glucose by time of day (\(report.displayUnit.rawValue)), all days overlaid. The line is the median: half of the readings at that time of day are above it, half below. The dark band holds the middle half of the readings (25–75%), the light band nine in ten (5–95%). The horizontal lines are the low and high thresholds.",
-                            bundle: .module, comment: "Caption of the AGP page; the argument is the glucose unit"))
-                    .font(ReportFont.caption)
-                    .foregroundStyle(Color.gray)
-                    .fixedSize(horizontal: false, vertical: true)
-                AGPChart(report: report, axisFont: ReportFont.caption2, showsLegend: true).chartFrame(460)
-            }
-        } else {
-            NoDataView()
-        }
-    }
-}
-
 /// Every day's sensor glucose over the others by time of day (the "spaghetti" chart), one color
 /// per day, with the target range shaded. Where the AGP shows how glucose usually runs, this shows
 /// the single days behind it: the one bad night, the meal that always spikes.
@@ -978,111 +948,44 @@ struct GlucoseHeatmapPage: View {
     }
 }
 
-/// The GRI grid: hypoglycemia component across, hyperglycemia component up. Each zone is the area
-/// under the line 3 × hypo + 1.6 × hyper = its upper score, so the zones stack as triangles from
-/// the origin; the dot is this report. Same construction and colors as the grids in Trio and
-/// LoopFollow. The zone legend stands to the right of the plot, so a small grid stays readable.
+/// The Glycemia Risk Index on a flat line from 0 to 100, in the colors of its five zones (A to E,
+/// 20 points each), with a mark at the score. Stands in the overview's GRI tile: the number and
+/// its zone's color, without the risk grid.
 @available(iOS 16.0, macOS 13.0, *)
-struct GRIRiskGrid: View {
+struct GRIZoneLine: View {
     let gri: GlycemiaRiskIndex
-    let formatter: ReportFormatter
 
-    private struct Zone: Identifiable {
-        let letter: String
-        let range: String
-        let upperScore: Double
-        let color: Color
-        var id: String { letter }
-    }
-
-    private static let zones = [
-        Zone(letter: "A", range: "0–20", upperScore: 20, color: Color(red: 0.48, green: 0.74, blue: 0.46)),
-        Zone(letter: "B", range: ">20–40", upperScore: 40, color: Color(red: 0.98, green: 0.96, blue: 0.48)),
-        Zone(letter: "C", range: ">40–60", upperScore: 60, color: Color(red: 1.00, green: 0.82, blue: 0.49)),
-        Zone(letter: "D", range: ">60–80", upperScore: 80, color: Color(red: 0.95, green: 0.46, blue: 0.48)),
-        Zone(letter: "E", range: ">80–100", upperScore: 100, color: Color(red: 0.79, green: 0.57, blue: 0.55)),
+    static let zoneColors: [Color] = [
+        Color(red: 0.48, green: 0.74, blue: 0.46), // A
+        Color(red: 0.98, green: 0.90, blue: 0.40), // B
+        Color(red: 1.00, green: 0.72, blue: 0.40), // C
+        Color(red: 0.95, green: 0.46, blue: 0.48), // D
+        Color(red: 0.70, green: 0.42, blue: 0.40), // E
     ]
-    private static let tickCount = 6
-    private static let legendSize = CGSize(width: 104, height: 76)
-
-    /// The axes cover at least the published grid (30 × 60) and grow to keep the dot inside.
-    private var xMax: Double { max(30, (gri.hypoComponent / 5).rounded(.up) * 5) }
-    private var yMax: Double { max(60, (gri.hyperComponent / 10).rounded(.up) * 10) }
-
-    private func tick(_ value: Double) -> String {
-        formatter.number(value, decimals: value == value.rounded() ? 0 : 1)
-    }
+    private static let barHeight: CGFloat = 6
+    private static let markSize: CGFloat = 9
 
     var body: some View {
         GeometryReader { geometry in
-            let plot = CGRect(x: 40, y: 6, width: geometry.size.width - 48 - Self.legendSize.width - 10, height: geometry.size.height - 42)
-            ZStack(alignment: .topLeading) {
-                zoneBands(in: plot.size)
-                    .frame(width: plot.width, height: plot.height)
-                    .clipped()
-                    .offset(x: plot.minX, y: plot.minY)
-                Path(plot).stroke(Color.gray, lineWidth: 0.5)
-
-                ForEach(0 ... Self.tickCount, id: \.self) { step in
-                    let fraction = Double(step) / Double(Self.tickCount)
-                    Text(verbatim: tick(fraction * xMax))
-                        .position(x: plot.minX + fraction * plot.width, y: plot.maxY + 9)
-                    Text(verbatim: tick(fraction * yMax))
-                        .position(x: plot.minX - 13, y: plot.maxY - fraction * plot.height)
+            let width = geometry.size.width
+            ZStack(alignment: .leading) {
+                HStack(spacing: 1) {
+                    ForEach(Self.zoneColors.indices, id: \.self) { Rectangle().fill(Self.zoneColors[$0]) }
                 }
-                Text(String(localized: "Hypoglycemia component (%)", bundle: .module, comment: "GRI grid horizontal axis title"))
-                    .position(x: plot.midX, y: plot.maxY + 26)
-                Text(String(localized: "Hyperglycemia component (%)", bundle: .module, comment: "GRI grid vertical axis title"))
-                    .fixedSize()
-                    .rotationEffect(.degrees(-90))
-                    .position(x: 8, y: plot.midY)
-
-                legend
-                    .position(x: plot.maxX + 10 + Self.legendSize.width / 2, y: plot.minY + Self.legendSize.height / 2)
-
-                // This report, with a white ring so it reads on every zone color.
+                .frame(height: Self.barHeight)
+                .clipShape(RoundedRectangle(cornerRadius: 2))
+                // The score, with a white ring so it reads on every zone color.
                 Circle()
                     .fill(ReportColors.ink)
-                    .frame(width: 10, height: 10)
-                    .overlay(Circle().stroke(Color.white, lineWidth: 2))
-                    .position(x: plot.minX + gri.hypoComponent / xMax * plot.width, y: plot.maxY - gri.hyperComponent / yMax * plot.height)
+                    .frame(width: Self.markSize, height: Self.markSize)
+                    .overlay(Circle().stroke(Color.white, lineWidth: 1.5))
+                    .position(x: min(max(width * min(gri.score, 100) / 100, Self.markSize / 2), width - Self.markSize / 2),
+                              y: Self.markSize / 2)
             }
-            .font(.system(size: 8))
-            .foregroundStyle(ReportColors.secondaryInk)
+            .frame(height: Self.markSize)
         }
-    }
-
-    /// Largest zone first, so each smaller triangle is painted over the one before.
-    private func zoneBands(in size: CGSize) -> some View {
-        ZStack(alignment: .topLeading) {
-            Color.white
-            ForEach(Self.zones.reversed()) { zone in
-                Path { path in
-                    path.move(to: CGPoint(x: 0, y: size.height))
-                    path.addLine(to: CGPoint(x: zone.upperScore / 3 / xMax * size.width, y: size.height))
-                    path.addLine(to: CGPoint(x: 0, y: size.height - zone.upperScore / 1.6 / yMax * size.height))
-                    path.closeSubpath()
-                }
-                .fill(zone.color)
-            }
-        }
-    }
-
-    private var legend: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ForEach(Self.zones) { zone in
-                HStack(spacing: 5) {
-                    Rectangle().fill(zone.color).frame(width: 9, height: 9)
-                    Text(String(localized: "Zone \(zone.letter) (\(zone.range))", bundle: .module,
-                                comment: "GRI grid legend entry; arguments are the zone letter and its score range"))
-                        .foregroundStyle(ReportColors.ink)
-                }
-            }
-        }
-        .padding(6)
-        .frame(width: Self.legendSize.width, height: Self.legendSize.height, alignment: .leading)
-        .background(Color.white)
-        .overlay(Rectangle().stroke(Color.gray, lineWidth: 0.5))
+        .frame(height: Self.markSize)
+        .accessibilityLabel(Text(verbatim: "GRI \(gri.score), zone \(gri.zone.rawValue)"))
     }
 }
 
@@ -1129,13 +1032,16 @@ struct TotalDailyDosePage: View {
                 (String(localized: "Delivered basal per day", bundle: .module, comment: "Statistic label: basal actually delivered per day, temp basals and suspensions included"), f.insulin(s.averageDailyBasal)),
                 (String(localized: "Programmed basal per day", bundle: .module, comment: "Statistic label: basal the basal schedule would deliver per day"), s.averageDailyProgrammedBasal.map(f.insulin) ?? "–"),
                 (String(localized: "Bolus per day", bundle: .module, comment: "Statistic label: average bolus insulin per day"), f.insulin(s.averageDailyBolus)),
-                (String(localized: "Suspended per day", bundle: .module, comment: "Statistic label: average pump suspension time per day"), f.duration(s.averageDailySuspendedDuration)),
+                (String(localized: "Basal suspended per day", bundle: .module, comment: "Statistic label: average time per day without basal, zero temp basals and pump suspensions"),
+                 f.duration(s.averageDailyBasalSuspendedDuration)),
             ] + bolusKinds.map { ($0.label, $0.value) }, details: bolusKinds.enumerated().reduce(into: [
                 1: report.medianDailyDose.map {
                     String(localized: "Over \($0.days) whole days", bundle: .module,
                            comment: "Under the median total daily dose: how many whole days with insulin records it rests on")
                 } ?? "",
                 2: report.deliveredBasalDetails(f).joined(separator: "\n"),
+                5: String(localized: "Zero temp basals and pump suspensions", bundle: .module,
+                          comment: "Under basal suspended per day: what it counts"),
             ]) { details, kind in
                 details[6 + kind.offset] = report.shareOfTotalDailyDose(kind.element.units, f) ?? ""
             }.filter { !$0.value.isEmpty }, compact: true)
@@ -1241,12 +1147,14 @@ struct ScheduleBar: View {
 /// every three hours, each with a tick pointing down at the bars below.
 @available(iOS 16.0, macOS 13.0, *)
 struct DayAxis: View {
+    let formatter: ReportFormatter
+
     var body: some View {
         GeometryReader { geometry in
             ForEach(Array(stride(from: 0, through: 24, by: 3)), id: \.self) { hour in
                 let x = geometry.size.width * CGFloat(hour) / 24
                 // The tick marks the hour exactly; the edge labels move inward to stay on the page.
-                Text(String(format: "%02d:00", hour)).font(SettingsText.small).monospacedDigit().foregroundStyle(Color.gray).fixedSize()
+                Text(formatter.hour(hour)).font(SettingsText.small).monospacedDigit().foregroundStyle(Color.gray).fixedSize()
                     .position(x: min(max(x, 13), geometry.size.width - 13), y: 6)
                 Rectangle().fill(Color.gray.opacity(0.6)).frame(width: 1, height: 3)
                     .position(x: min(max(x, 0.5), geometry.size.width - 0.5), y: 14.5)
@@ -1272,7 +1180,7 @@ struct TherapySettingsPage: View {
             VStack(alignment: .leading, spacing: 18) {
                 if !schedules.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        DayAxis()
+                        DayAxis(formatter: f)
                         ForEach(schedules.indices, id: \.self) { ScheduleBar(schedule: schedules[$0]) }
                     }
                 }

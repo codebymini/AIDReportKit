@@ -53,9 +53,9 @@ Quality page carry a warning naming the short day(s) (`TherapyReport.partialDayW
   slots. They are drawn as four stacked bars on the Sensor Glucose Distribution page, each part's
   mean printed under its hours.
 - **GRI** always uses the fixed consensus thresholds, even when the report's own thresholds are
-  changed. On the grid the hypoglycemia component runs across and the hyperglycemia component
-  up; zones A–E are the triangles under 3 × hypo + 1.6 × hyper = 20, 40, 60, 80, 100, as in Trio
-  and LoopFollow. The dot is the report.
+  changed. Zones A–E are the scores up to 20, 40, 60, 80 and 100 (3 × hypo + 1.6 × hyper, capped
+  at 100), as in Trio and LoopFollow. The overview draws them as a flat line from 0 to 100 in the
+  zones' colors, with a dot at the score.
 - **Daily heatmap** has one calendar cell per day, colored by where that day's mean glucose falls
   against the thresholds (consensus cut-offs by default): green in range (70–180), yellow high
   (> 180–250), red very high (> 250), dark red for a day averaging below 70. The band is decided
@@ -66,7 +66,9 @@ Quality page carry a warning naming the short day(s) (`TherapyReport.partialDayW
 ## Insulin
 
 - **What is counted:** total, basal (scheduled + temp), bolus split into manual, automatic (SMB)
-  and external, average daily dose, suspended time and basal record coverage.
+  and external, average daily dose, suspended time and basal record coverage. Basal suspended
+  time is the time without basal: pump suspensions and zero temp basals, an overlap of the two
+  counted once (`basalSuspendedDuration`).
 - **Programmed basal** is what the basal schedule passed in `ReportOptions.basalSchedule` would
   have delivered. It is counted from the first to the last data point, like delivered basal, so a
   period that starts before the data is not read as a shortfall. Without a schedule it is left

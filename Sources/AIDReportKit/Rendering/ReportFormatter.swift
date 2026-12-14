@@ -1,18 +1,22 @@
 import Foundation
 
 /// Consistent number/date formatting for every renderer (Markdown, CSV, PDF).
-/// Dates use the report's time zone; glucose uses the report's display unit.
+/// Dates use the report's time zone; glucose uses the report's display unit. With a `locale`,
+/// dates and times read as the reader's phone writes them (region, 12- or 24-hour clock);
+/// without one, as "2026-01-31 14:05".
 public struct ReportFormatter: Sendable {
     public var unit: GlucoseUnit
     public var timeZone: TimeZone
+    public var locale: Locale?
 
-    public init(unit: GlucoseUnit, timeZone: TimeZone) {
+    public init(unit: GlucoseUnit, timeZone: TimeZone, locale: Locale? = nil) {
         self.unit = unit
         self.timeZone = timeZone
+        self.locale = locale
     }
 
     public init(report: TherapyReport) {
-        self.init(unit: report.displayUnit, timeZone: report.source.timeZone)
+        self.init(unit: report.displayUnit, timeZone: report.source.timeZone, locale: report.locale)
     }
 
     public func glucose(_ mgdL: Double, withUnit: Bool = false) -> String {
@@ -36,16 +40,16 @@ public struct ReportFormatter: Sendable {
     }
 
     public func day(_ date: Date) -> String {
-        format(date, "yyyy-MM-dd")
+        format(date, "yyyy-MM-dd", template: "yMd")
     }
 
     /// Month and day only, for tight spaces such as calendar rows.
     public func shortDay(_ date: Date) -> String {
-        format(date, "MM-dd")
+        format(date, "MM-dd", template: "Md")
     }
 
     public func dateTime(_ date: Date) -> String {
-        format(date, "yyyy-MM-dd HH:mm")
+        format(date, "yyyy-MM-dd HH:mm", template: "yMdjmm")
     }
 
     /// Short name of the time zone every date and time in the report is in, e.g. "GMT+1".
@@ -67,7 +71,28 @@ public struct ReportFormatter: Sendable {
     }
 
     public func timeOfDay(minute: Int) -> String {
-        String(format: "%02d:%02d", minute / 60, minute % 60)
+        guard locale != nil else { return String(format: "%02d:%02d", minute / 60, minute % 60) }
+        return format(clockTime(minute: minute), "HH:mm", template: "jmm")
+    }
+
+    /// An hour of the day for an axis: "15:00", or "3 PM" on a 12-hour clock. Hour 24 is midnight.
+    public func hour(_ hour: Int) -> String {
+        guard let locale, Self.usesTwelveHourClock(locale) else { return String(format: "%02d:00", hour) }
+        return format(clockTime(minute: (hour % 24) * 60), "HH:00", template: "j")
+    }
+
+    /// Whether the locale writes times on a 12-hour clock (with AM and PM), as the phone's
+    /// 24-Hour Time setting decides.
+    static func usesTwelveHourClock(_ locale: Locale) -> Bool {
+        (DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: locale) ?? "").contains("a")
+    }
+
+    /// `minute` minutes after midnight on a day without a clock change, in the report's time zone.
+    private func clockTime(minute: Int) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let midnight = calendar.date(from: DateComponents(year: 2001, month: 1, day: 15)) ?? Date(timeIntervalSinceReferenceDate: 0)
+        return midnight.addingTimeInterval(Double(minute) * 60)
     }
 
     public func duration(_ seconds: TimeInterval) -> String {
@@ -92,11 +117,17 @@ public struct ReportFormatter: Sendable {
         )
     }
 
-    private func format(_ date: Date, _ pattern: String) -> String {
+    /// `pattern` without a locale; with one, the locale's own way of writing `template`.
+    private func format(_ date: Date, _ pattern: String, template: String) -> String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = timeZone
-        formatter.dateFormat = pattern
+        if let locale {
+            formatter.locale = locale
+            formatter.setLocalizedDateFormatFromTemplate(template)
+        } else {
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.dateFormat = pattern
+        }
         return formatter.string(from: date)
     }
 }
