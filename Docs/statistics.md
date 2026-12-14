@@ -66,7 +66,9 @@ Quality page carry a warning naming the short day(s) (`TherapyReport.partialDayW
 ## Insulin
 
 - **What is counted:** total, basal (scheduled + temp), bolus split into manual, automatic (SMB)
-  and external, average daily dose, suspended time and basal record coverage.
+  and external, average daily dose, suspended time and basal record coverage. Basal suspended
+  time is the time without basal: pump suspensions and zero temp basals, an overlap of the two
+  counted once (`basalSuspendedDuration`).
 - **Programmed basal** is what the basal schedule passed in `ReportOptions.basalSchedule` would
   have delivered. It is counted from the first to the last data point, like delivered basal, so a
   period that starts before the data is not read as a shortfall. Without a schedule it is left

@@ -1048,13 +1048,16 @@ struct TotalDailyDosePage: View {
                 (String(localized: "Delivered basal per day", bundle: .module, comment: "Statistic label: basal actually delivered per day, temp basals and suspensions included"), f.insulin(s.averageDailyBasal)),
                 (String(localized: "Programmed basal per day", bundle: .module, comment: "Statistic label: basal the basal schedule would deliver per day"), s.averageDailyProgrammedBasal.map(f.insulin) ?? "–"),
                 (String(localized: "Bolus per day", bundle: .module, comment: "Statistic label: average bolus insulin per day"), f.insulin(s.averageDailyBolus)),
-                (String(localized: "Suspended per day", bundle: .module, comment: "Statistic label: average pump suspension time per day"), f.duration(s.averageDailySuspendedDuration)),
+                (String(localized: "Basal suspended per day", bundle: .module, comment: "Statistic label: average time per day without basal, zero temp basals and pump suspensions"),
+                 f.duration(s.averageDailyBasalSuspendedDuration)),
             ] + bolusKinds.map { ($0.label, $0.value) }, details: bolusKinds.enumerated().reduce(into: [
                 1: report.medianDailyDose.map {
                     String(localized: "Over \($0.days) whole days", bundle: .module,
                            comment: "Under the median total daily dose: how many whole days with insulin records it rests on")
                 } ?? "",
                 2: report.deliveredBasalDetails(f).joined(separator: "\n"),
+                5: String(localized: "Zero temp basals and pump suspensions", bundle: .module,
+                          comment: "Under basal suspended per day: what it counts"),
             ]) { details, kind in
                 details[6 + kind.offset] = report.shareOfTotalDailyDose(kind.element.units, f) ?? ""
             }.filter { !$0.value.isEmpty }, compact: true)

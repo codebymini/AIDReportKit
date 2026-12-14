@@ -188,6 +188,9 @@
     "Basal schedule in force at the time (changes: %lld)" : {
       "comment" : "Under programmed basal when the schedule changed during the report; the argument is how many times"
     },
+    "Basal suspended %@ per day (zero temp basals and pump suspensions)." : {
+      "comment" : "Time without basal per day on the insulin page; the argument is a duration"
+    },
     "Below %@ · above %@" : {
       "comment" : "Under time in range: time below and time above range",
       "localizations" : {

@@ -139,7 +139,7 @@ Carbohydrates, with fat and protein for those who log them. The export sheet lis
   - Delivered basal per day, with "48% of total daily dose" and "99% of programmed" under it (the second only with a basal schedule).
   - Programmed basal per day ("–" without a basal schedule).
   - Bolus per day.
-  - Suspended per day.
+  - Basal suspended per day, with "Zero temp basals and pump suspensions" under it: the time without basal. Loop and Trio stop insulin with zero temp basals, so pump suspensions alone would read 0 min.
   - Manual bolus per day and automatic bolus per day (SMB), each with its share of total daily dose under it ("42% of total daily dose"); external bolus per day the same way, only when there was any.
 - **Chart:** stacked basal + bolus per day.
 

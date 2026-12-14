@@ -119,6 +119,7 @@ final class InsulinAndCarbStatisticsTests: XCTestCase {
         let interval = DateInterval(start: t0, duration: day)
         let suspend = InsulinDose(kind: .suspend, start: t0 + hour, end: t0 + hour + minutes(45), units: 0)
         XCTAssertEqual(InsulinStatistics.compute([suspend], interval: interval).suspendedDuration, minutes(45), accuracy: 1e-9)
+        XCTAssertEqual(InsulinStatistics.compute([suspend], interval: interval).basalSuspendedDuration ?? -1, minutes(45), accuracy: 1e-9)
     }
 
     func testProgrammedBasalCountsOnlyWhereThereIsData() throws {
@@ -202,5 +203,21 @@ final class InsulinAndCarbStatisticsTests: XCTestCase {
         XCTAssertEqual(traces[0].segments.map(\.count), [3, 1])
         XCTAssertEqual(traces[1].points, [.init(minute: 2.5, mgdL: 150)])
         XCTAssertEqual(DailyGlucoseTrace.compute([], timeZone: utc), [])
+    }
+
+    /// Loop and Trio stop insulin with zero temp basals: they count as basal suspended, with pump
+    /// suspensions, and an overlap of the two counts once.
+    func testBasalSuspendedCountsZeroTempBasalsAndSuspensionsOnce() {
+        let interval = DateInterval(start: t0, duration: day)
+        let doses: [InsulinDose] = [
+            InsulinDose(kind: .suspend, start: t0 + 10 * hour, end: t0 + 10 * hour + minutes(45), units: 0),
+            .basal(start: t0 + 10 * hour + minutes(30), end: t0 + 11 * hour, ratePerHour: 0),
+            .basal(start: t0 + 11 * hour, end: t0 + 12 * hour, ratePerHour: 1),
+            .basal(start: t0 + 20 * hour, end: t0 + 20 * hour + minutes(20), ratePerHour: 0),
+        ]
+        let stats = InsulinStatistics.compute(doses, interval: interval)
+        XCTAssertEqual(stats.suspendedDuration, minutes(45), accuracy: 1e-9)
+        XCTAssertEqual(stats.basalSuspendedDuration ?? -1, minutes(80), accuracy: 1e-9)
+        XCTAssertEqual(stats.averageDailyBasalSuspendedDuration, minutes(80), accuracy: 1e-9)
     }
 }

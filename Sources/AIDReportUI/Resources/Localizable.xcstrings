@@ -31,6 +31,9 @@
     "Basal record coverage" : {
       "comment" : "Statistic label: share of time covered by basal records"
     },
+    "Basal suspended per day" : {
+      "comment" : "Statistic label: average time per day without basal, zero temp basals and pump suspensions"
+    },
     "Bolus" : {
       "comment" : "Insulin type / chart series"
     },
@@ -274,9 +277,6 @@
     "Standard deviation" : {
       "comment" : "Statistic label"
     },
-    "Suspended per day" : {
-      "comment" : "Statistic label: average pump suspension time per day"
-    },
     "The app supplied no settings." : {
       "comment" : "Settings page when there is nothing to show"
     },
@@ -294,6 +294,9 @@
     },
     "Warnings" : {
       "comment" : "Count of validation warnings"
+    },
+    "Zero temp basals and pump suspensions" : {
+      "comment" : "Under basal suspended per day: what it counts"
     }
   },
   "version" : "1.0"
