@@ -9,6 +9,10 @@ Examples below are from 14 days of synthetic data. [`sample-report.pdf`](sample-
 
 ## On every page
 
+Dates and times are written as the reader's phone writes them when the app passes its locale
+(`ReportOptions.locale`): the region's date order and its 12- or 24-hour clock, e.g.
+"1/15/2026, 3:05 PM" in the US. Without one they read "2026-01-15 15:05", as in the examples below.
+
 - **Header:**
   - "AID Therapy Report", and the patient name if one was entered. The app is named under Software, and a preset's name is not printed.
   - Category · range, e.g. "Glucose · Last 14 days (2026-01-01 00:00 – 2026-01-15 00:00)".

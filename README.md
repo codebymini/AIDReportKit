@@ -90,8 +90,9 @@ let history = try? await nightscout.basalScheduleHistory(in: definition.range.re
 // dosing mode). Without a looping app's device status the header names the follower.
 let device = try? await nightscout.deviceInfo()
 let metadata = (device ?? NightscoutDeviceInfo()).metadata(follower: "LoopFollow", followerVersion: "9.0")
+// Dates and times as the reader's phone writes them (region, 12- or 24-hour clock).
 let options = ReportOptions(basalSchedule: profile.basalSchedule, basalScheduleHistory: history,
-                            therapySettings: profile.therapySettings, metadata: metadata)
+                            therapySettings: profile.therapySettings, metadata: metadata, locale: .current)
 let report = try await AIDReport.generate(definition, from: source, options: options)
 
 let markdown = MarkdownReportRenderer().render(report)

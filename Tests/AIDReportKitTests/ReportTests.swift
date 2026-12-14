@@ -105,6 +105,40 @@ final class ReportTests: XCTestCase {
         XCTAssertNil(empty.shareOfTotalDailyDose(1, ReportFormatter(report: empty)))
     }
 
+    func testDatesAndTimesFollowTheReadersLocale() async throws {
+        // Without a locale, as always: ISO dates and a 24-hour clock.
+        let plain = ReportFormatter(unit: .mgdL, timeZone: utc)
+        XCTAssertEqual(plain.dateTime(t0 + 15 * hour + minutes(5)), "2026-01-01 15:05")
+        XCTAssertEqual(plain.day(t0), "2026-01-01")
+        XCTAssertEqual(plain.timeOfDay(minute: 390), "06:30")
+        XCTAssertEqual(plain.hour(15), "15:00")
+
+        // Swedish: dates as ISO, 24-hour clock.
+        let swedish = ReportFormatter(unit: .mgdL, timeZone: utc, locale: Locale(identifier: "sv_SE"))
+        XCTAssertEqual(swedish.dateTime(t0 + 15 * hour + minutes(5)), "2026-01-01 15:05")
+        XCTAssertEqual(swedish.timeOfDay(minute: 390), "06:30")
+        XCTAssertEqual(swedish.hour(15), "15:00")
+
+        // US English: month first, 12-hour clock with AM and PM.
+        func spaced(_ text: String) -> String { text.replacingOccurrences(of: "\u{202F}", with: " ") }
+        let american = ReportFormatter(unit: .mgdL, timeZone: utc, locale: Locale(identifier: "en_US"))
+        XCTAssertEqual(american.day(t0), "1/1/2026")
+        XCTAssertEqual(spaced(american.dateTime(t0 + 15 * hour + minutes(5))), "1/1/2026, 3:05 PM")
+        XCTAssertEqual(spaced(american.timeOfDay(minute: 390)), "6:30 AM")
+        XCTAssertEqual(spaced(american.hour(15)), "3 PM")
+        XCTAssertEqual(spaced(american.hour(0)), "12 AM")
+
+        // The locale travels with the report from the host's options.
+        let report = try await AIDReport.generate(
+            .standard, from: StaticTherapyDataSource(generator.makeDataset()),
+            options: ReportOptions(locale: Locale(identifier: "en_US")), now: generator.interval.end
+        )
+        XCTAssertEqual(report.locale, Locale(identifier: "en_US"))
+        XCTAssertEqual(ReportFormatter(report: report).day(t0), "1/1/2026")
+        let decoded = try JSONReportRenderer().decode(JSONReportRenderer().render(report))
+        XCTAssertEqual(decoded.locale, Locale(identifier: "en_US"))
+    }
+
     func testMedianOfAnEvenCount() {
         XCTAssertEqual(DailyMedian.of([4, 1, 3, 2]), DailyMedian(value: 2.5, days: 4))
         XCTAssertNil(DailyMedian.of([]))
