@@ -104,20 +104,17 @@
     "3 M" : {
       "comment" : "Short range name: three months"
     },
-    "AGP" : {
-      "comment" : "Export menu chart name: ambulatory glucose profile, glucose percentiles by time of day"
-    },
     "AID Therapy Report" : {
       "comment" : "Report title, at the top of every PDF page and of text exports"
     },
     "Afternoon" : {
       "comment" : "Part of the day: 12–18"
     },
-    "Ambulatory Glucose Profile (AGP)" : {
-      "comment" : "Report section: glucose percentiles by time of day, all days overlaid"
+    "Ambulatory glucose profile: percentiles of sensor glucose by time of day, all days overlaid." : {
+      "comment" : "Heading of the AGP table in the text export's overview"
     },
     "An AGP is usually read over %lld days or more. This report covers less." : {
-      "comment" : "Note on the AGP page for a short report; the argument is the usual minimum number of days"
+      "comment" : "Note on the overview, which carries the AGP, for a short report; the argument is the usual minimum number of days"
     },
     "App" : {
       "comment" : "Report header label for the app name"

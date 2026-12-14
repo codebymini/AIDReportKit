@@ -13,6 +13,9 @@
     "5–95%" : {
       "comment" : "Chart series: 5th to 95th percentile band"
     },
+    "Ambulatory glucose profile: glucose by time of day (%@), all days overlaid. The line is the median: half of the readings at that time of day are above it, half below. The dark band holds the middle half of the readings (25–75%%), the light band nine in ten (5–95%%)." : {
+      "comment" : "Caption of the AGP chart on the overview page; the argument is the glucose unit"
+    },
     "Automatic" : {
       "comment" : "Bolus type / chart series: SMB / automatic bolus"
     },
@@ -136,12 +139,6 @@
     },
     "Glucose" : {
       "comment" : "Overview page heading above the glucose numbers"
-    },
-    "Glucose by time of day (%@), all days overlaid. The line is the median: half of the readings at that time of day are above it, half below. The dark band holds the middle half of the readings (25–75%%), the light band nine in ten (5–95%%). The horizontal lines are the low and high thresholds." : {
-      "comment" : "Caption of the AGP page; the argument is the glucose unit"
-    },
-    "Glucose by time of day (%@), all days overlaid: median with 25–75%% and 5–95%% bands." : {
-      "comment" : "Caption of the small AGP chart on the overview page; the argument is the glucose unit"
     },
     "Grams per day: carbohydrates, fat and protein." : {
       "comment" : "Chart caption on the nutrition page when fat and protein were logged"

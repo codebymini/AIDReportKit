@@ -492,7 +492,7 @@ final class EndToEndReportTests: XCTestCase {
         XCTAssertEqual(ReportSection.Category.allCases, [.summary, .glucose, .carbs, .insulin])
         XCTAssertEqual(ReportSection.Category.summary.sections, [.overview, .dataQuality])
         XCTAssertEqual(ReportSection.Category.glucose.sections.map(\.menuTitle),
-                       ["Distribution", "AGP", "Daily Overlay", "Percentile (by day)", "Distribution (by day)", "Heatmap (by day)"])
+                       ["Distribution", "Daily Overlay", "Percentile (by day)", "Distribution (by day)", "Heatmap (by day)"])
         XCTAssertEqual(ReportSection.Category.carbs.sections.map(\.menuTitle), ["Total Meals"])
         XCTAssertEqual(ReportSection.Category.insulin.sections.map(\.menuTitle), ["Insulin", "Settings", "Bolus Distribution"])
         XCTAssertTrue(ReportDefinition.defaultSections.contains(.therapySettings), "every setting is on one page, printed by default")
@@ -606,7 +606,7 @@ final class EndToEndReportTests: XCTestCase {
         for expected in ["8.3 mmol/L", "7.8 mmol/L", "In range (3.9–10.0)"] { // the days' means, 150 and 140 mg/dL
             XCTAssertTrue(heatmap.contains(expected), "Heatmap page is missing: \(expected)")
         }
-        XCTAssertTrue(try text(.ambulatoryGlucoseProfile).contains("mmol/L"))
+        XCTAssertTrue(try text(.overview).contains("mmol/L"))
         let settings = try text(.therapySettings)
         for expected in ["3.0", "5.5", "6.0"] { // ISF 54 mg/dL per U, target 99–108 mg/dL
             XCTAssertTrue(settings.contains(expected), "Settings page is missing: \(expected)")
@@ -716,9 +716,10 @@ final class EndToEndReportTests: XCTestCase {
             XCTAssertTrue(overlay.contains(expected), "Overlay page is missing: \(expected)")
         }
         XCTAssertFalse(overlay.contains("Median"), "the overlay shows the days alone")
-        let agp = try text(.ambulatoryGlucoseProfile)
-        for expected in ["Ambulatory Glucose Profile (AGP)", "Median", "25–75%", "5–95%"] {
-            XCTAssertTrue(agp.contains(expected), "AGP page is missing: \(expected)")
+        // The AGP is on the overview only, with its legend.
+        let overviewPage = try text(.overview)
+        for expected in ["Ambulatory glucose profile", "Median", "25–75%", "5–95%"] {
+            XCTAssertTrue(overviewPage.contains(expected), "Overview is missing its AGP: \(expected)")
         }
         let heatmap = try text(.glucoseHeatmapByDay)
         for expected in ["Average Glucose by Day", "2 of 2", "150 mg/dL", "2026-01-01", "140 mg/dL", "2026-01-02", "Thu", "Fri", "No data", "In range (70–180)", "High (>180–250)", "Very high (>250)"] {

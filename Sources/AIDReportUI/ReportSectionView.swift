@@ -42,7 +42,6 @@ public struct ReportSectionView: View {
         case .glucoseDistributionByDay: DistributionByDayPage(report: report)
         case .glucosePercentileByDay: PercentilesByDayPage(report: report)
         case .glucoseHeatmapByDay: GlucoseHeatmapPage(report: report)
-        case .ambulatoryGlucoseProfile: AGPPage(report: report)
         case .glucoseDailyOverlay: DailyOverlayPage(report: report)
         case .insulinTotalDailyDose: TotalDailyDosePage(report: report)
         case .therapySettings: TherapySettingsPage(report: report)
@@ -293,12 +292,15 @@ struct OverviewPage: View {
                     tiles(metrics.glucose, accessories: [1: AnyView(GRIZoneLine(gri: g.gri).padding(.vertical, 3))])
                     TimeInRangeStrip(tir: g.timeInRanges, thresholds: report.thresholds, formatter: f)
                     if AGPChart.hasData(report) {
+                        // The ambulatory glucose profile, as large as the rest of the page allows.
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(String(localized: "Glucose by time of day (\(report.displayUnit.rawValue)), all days overlaid: median with 25–75% and 5–95% bands.",
-                                        bundle: .module, comment: "Caption of the small AGP chart on the overview page; the argument is the glucose unit"))
+                            Text(String(localized: "Ambulatory glucose profile: glucose by time of day (\(report.displayUnit.rawValue)), all days overlaid. The line is the median: half of the readings at that time of day are above it, half below. The dark band holds the middle half of the readings (25–75%), the light band nine in ten (5–95%).",
+                                        bundle: .module, comment: "Caption of the AGP chart on the overview page; the argument is the glucose unit"))
                                 .font(Self.labelFont)
                                 .foregroundStyle(Color.gray)
-                            AGPChart(report: report, axisFont: Self.labelFont).frame(height: 220)
+                                .fixedSize(horizontal: false, vertical: true)
+                            AGPChart(report: report, axisFont: Self.labelFont, showsLegend: true)
+                                .frame(minHeight: 220, maxHeight: .infinity)
                         }
                         .padding(.top, 4)
                     }
@@ -642,26 +644,6 @@ struct AGPChart: View {
 
 /// The ambulatory glucose profile on a page of its own: the overview's chart at full size, with a
 /// legend for the bands.
-@available(iOS 16.0, macOS 13.0, *)
-struct AGPPage: View {
-    let report: TherapyReport
-
-    var body: some View {
-        if AGPChart.hasData(report) {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(String(localized: "Glucose by time of day (\(report.displayUnit.rawValue)), all days overlaid. The line is the median: half of the readings at that time of day are above it, half below. The dark band holds the middle half of the readings (25–75%), the light band nine in ten (5–95%). The horizontal lines are the low and high thresholds.",
-                            bundle: .module, comment: "Caption of the AGP page; the argument is the glucose unit"))
-                    .font(ReportFont.caption)
-                    .foregroundStyle(Color.gray)
-                    .fixedSize(horizontal: false, vertical: true)
-                AGPChart(report: report, axisFont: ReportFont.caption2, showsLegend: true).chartFrame(460)
-            }
-        } else {
-            NoDataView()
-        }
-    }
-}
-
 /// Every day's sensor glucose over the others by time of day (the "spaghetti" chart), one color
 /// per day, with the target range shaded. Where the AGP shows how glucose usually runs, this shows
 /// the single days behind it: the one bad night, the meal that always spikes.

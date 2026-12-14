@@ -5,7 +5,7 @@ apps: **Loop**, **Trio** and **LoopFollow**. It reads glucose, insulin and carbs
 store, from **Nightscout**, or from **Apple Health**, checks the data, and produces the same numbers
 and the same report everywhere.
 
-- **The report:** [`Docs/sample-report.pdf`](Docs/sample-report.pdf) shows the eight default pages
+- **The report:** [`Docs/sample-report.pdf`](Docs/sample-report.pdf) shows the seven default pages
   on synthetic data. [`Docs/report-pages.md`](Docs/report-pages.md) lists what is on each page.
 - **Output:** a multi-page PDF, Markdown, JSON and CSV.
 - **In the app:** `ReportExportView` is a ready-made export sheet with range, page selection and
@@ -78,7 +78,7 @@ let source = MergedTherapyDataSource([nightscout, health])
 let definition = ReportDefinition(
     name: "Endo visit",
     range: .threeMonths,
-    sections: [.overview, .glucoseDistribution, .ambulatoryGlucoseProfile, .glucoseDailyOverlay,
+    sections: [.overview, .glucoseDistribution, .glucoseDailyOverlay,
                .insulinTotalDailyDose, .carbsTotals, .dataQuality]
 )
 let profile = try await nightscout.profile()

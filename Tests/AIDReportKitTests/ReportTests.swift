@@ -43,10 +43,11 @@ final class ReportTests: XCTestCase {
     func testShortReportsNoteThatAnAGPIsReadOverTwoWeeks() async throws {
         let twoWeeks = try await makeReport()
         XCTAssertNil(twoWeeks.shortAGPNote)
-        let week = try await makeReport(ReportDefinition(range: .week, sections: [.ambulatoryGlucoseProfile]))
+        let week = try await makeReport(ReportDefinition(range: .week, sections: [.overview]))
         let note = try XCTUnwrap(week.shortAGPNote)
         XCTAssertEqual(note, "An AGP is usually read over 14 days or more. This report covers less.")
-        XCTAssertEqual(week.notes(for: .ambulatoryGlucoseProfile), [ReportNote(.note, note)])
+        XCTAssertEqual(week.notes(for: .overview), [ReportNote(.note, note)])
+        XCTAssertTrue(MarkdownReportRenderer().render(week).contains("Ambulatory glucose profile: percentiles of sensor glucose by time of day"))
         XCTAssertFalse(week.notes(for: .glucoseDistribution).contains(ReportNote(.note, note)))
     }
 
@@ -229,8 +230,8 @@ final class ConformanceTests: XCTestCase {
     }
 
     func testPresetsNamingARemovedSectionStillLoad() throws {
-        // Saved before the AGP page (glucosePercentileByTime) was removed.
-        let json = #"{"name": "Endo visit", "range": {"lastDays": {"_0": 90}}, "sections": ["overview", "glucosePercentileByTime", "glucoseDistribution"]}"#
+        // Saved before the AGP pages (glucosePercentileByTime, later ambulatoryGlucoseProfile) were removed.
+        let json = #"{"name": "Endo visit", "range": {"lastDays": {"_0": 90}}, "sections": ["overview", "glucosePercentileByTime", "ambulatoryGlucoseProfile", "glucoseDistribution"]}"#
         let definition = try JSONDecoder().decode(ReportDefinition.self, from: Data(json.utf8))
         XCTAssertEqual(definition.name, "Endo visit")
         XCTAssertEqual(definition.range, .threeMonths)

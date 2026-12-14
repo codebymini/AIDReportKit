@@ -48,7 +48,6 @@ public struct MarkdownReportRenderer: Sendable {
         case .glucoseDistributionByDay: return distributionByDay(report, f)
         case .glucosePercentileByDay: return percentilesByDay(report, f)
         case .glucoseHeatmapByDay: return heatmapByDay(report, f)
-        case .ambulatoryGlucoseProfile: return agp(report, f)
         case .glucoseDailyOverlay: return dailyOverlay(report, f)
         case .insulinTotalDailyDose: return totalDailyDose(report, f)
         case .therapySettings: return therapySettings(report, f)
@@ -82,7 +81,14 @@ public struct MarkdownReportRenderer: Sendable {
             rows.insert([String(localized: "Glucose", bundle: .module, comment: "Report category heading"),
                          String(localized: "No sensor data", bundle: .module, comment: "Shown when there are no CGM readings")], at: 0)
         }
-        return table(metricHeader, rows)
+        var lines = table(metricHeader, rows)
+        // The ambulatory glucose profile, drawn on the overview, as a table of its percentiles by hour.
+        let agp = agpTable(report, f)
+        if !agp.isEmpty {
+            lines += ["", String(localized: "Ambulatory glucose profile: percentiles of sensor glucose by time of day, all days overlaid.", bundle: .module,
+                                 comment: "Heading of the AGP table in the text export's overview"), ""] + agp
+        }
+        return lines
     }
 
     private func glucoseDistribution(_ report: TherapyReport, _ f: ReportFormatter) -> [String] {
@@ -184,12 +190,12 @@ public struct MarkdownReportRenderer: Sendable {
     }
 
     /// The profile as a table: one row per time-of-day bucket that has readings.
-    private func agp(_ report: TherapyReport, _ f: ReportFormatter) -> [String] {
+    private func agpTable(_ report: TherapyReport, _ f: ReportFormatter) -> [String] {
         let rows = report.agp.buckets.compactMap { bucket -> [String]? in
             guard let p = bucket.percentiles else { return nil }
             return [f.timeOfDay(minute: bucket.startMinute), f.glucose(p.p5), f.glucose(p.p25), f.glucose(p.p50), f.glucose(p.p75), f.glucose(p.p95)]
         }
-        guard !rows.isEmpty else { return [noSensorGlucose] }
+        guard !rows.isEmpty else { return [] }
         return table([String(localized: "From (\(report.displayUnit.rawValue))", bundle: .module,
                              comment: "Table column header: the time of day a row starts at; the argument is the glucose unit of the other columns"),
                       "5%", "25%", medianLabel, "75%", "95%"], rows)
