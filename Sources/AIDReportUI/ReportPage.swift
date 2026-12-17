@@ -66,11 +66,12 @@ public struct ReportPage<Content: View>: View {
                 header
                 Divider()
                 Text(sectionTitle).font(ReportFont.title3.bold())
-                content
+                // After the header, so the header keeps its lines and the content takes what is left.
+                content.layoutPriority(-1)
             }
-            // A fixed height, so the footer keeps its place at the bottom of the sheet: content
-            // longer than the page is cut above it rather than pushing the disclaimer and the page
-            // number off the sheet.
+            // A fixed height, so the footer keeps its place at the bottom of the sheet. Charts give up
+            // height to fit it (`chartFrame`); content that still does not fit is cut above the footer
+            // rather than pushing the disclaimer and the page number off the sheet.
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: pageSize.height - 2 * Self.margin - Self.spacing - Self.footerHeight, alignment: .topLeading)
             .clipped()
