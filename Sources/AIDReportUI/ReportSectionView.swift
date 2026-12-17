@@ -247,10 +247,17 @@ struct TimeInRangeBar: View {
     }
 }
 
+/// The least a chart is drawn in, axis and legend included: lower than this its lines say little.
+private let minimumChartHeight: CGFloat = 100
+
 @available(iOS 16.0, macOS 13.0, *)
 extension View {
-    func chartFrame(_ height: CGFloat = 300) -> some View {
-        frame(height: height).font(ReportFont.caption2)
+    /// `height` points where the page has them. Notes, a long header and the numbers above the chart
+    /// come first: the chart gives up height for them, so its axis and legend stay on the page.
+    func chartFrame(_ height: CGFloat) -> some View {
+        font(ReportFont.caption2)
+            .frame(minHeight: min(height, minimumChartHeight), idealHeight: height, maxHeight: height)
+            .layoutPriority(-1)
     }
 
     /// Day labels on the report's clock. Charts prints dates on the device's clock, which for a
@@ -302,7 +309,7 @@ struct OverviewPage: View {
                                 .foregroundStyle(Color.gray)
                                 .fixedSize(horizontal: false, vertical: true)
                             AGPChart(report: report, axisFont: Self.labelFont, showsLegend: true)
-                                .frame(minHeight: 220, maxHeight: .infinity)
+                                .frame(minHeight: minimumChartHeight, maxHeight: .infinity)
                         }
                         .padding(.top, 4)
                     }
@@ -1302,6 +1309,7 @@ struct CarbsPage: View {
                 .reportDayAxis(report)
                 .chartFrame(360)
             }
+            .layoutPriority(-1)
         }
     }
 
