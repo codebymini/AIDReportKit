@@ -1115,7 +1115,9 @@ enum SettingsText {
 struct ScheduleBar: View {
     let schedule: PrintedSchedule
 
-    static let height: CGFloat = 18
+    private static let height: CGFloat = 18
+    /// On a page crowded with settings: still tall enough for the values in the bar.
+    private static let minimumHeight: CGFloat = 12
     private static let gap: CGFloat = 1
 
     private struct Segment {
@@ -1176,7 +1178,7 @@ struct ScheduleBar: View {
                     }
                 }
             }
-            .frame(height: Self.height)
+            .frame(minHeight: Self.minimumHeight, idealHeight: Self.height, maxHeight: Self.height)
             .clipShape(RoundedRectangle(cornerRadius: 3))
         }
     }
@@ -1227,6 +1229,7 @@ struct TherapySettingsPage: View {
                         DayAxis(formatter: f)
                         ForEach(schedules.indices, id: \.self) { ScheduleBar(schedule: schedules[$0]) }
                     }
+                    .layoutPriority(-1)
                 }
                 if !schedules.isEmpty && !groups.isEmpty {
                     Divider()
