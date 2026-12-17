@@ -875,14 +875,32 @@ struct GlucoseHeatmapPage: View {
         }
     }
 
+    private static let rowGap: CGFloat = 2
+    /// The row of weekday names above the weeks: one line of `ReportFont.caption2`.
+    private static let weekdayHeight: CGFloat = 13
+    /// The least a week row can be and still hold a day's number.
+    private static let minimumRowHeight: CGFloat = 12
+
     /// Up to 14 week rows (3 months) have to fit the space the other charts use.
     private func rowHeight(weeks: Int) -> CGFloat {
-        min(44, max(16, (345 / CGFloat(max(weeks, 1))).rounded(.down) - 2))
+        min(44, max(16, (345 / CGFloat(max(weeks, 1))).rounded(.down) - Self.rowGap))
     }
 
+    /// The week rows draw together when notes take space, so the legend below stays on the page.
     private func calendar(_ heatmap: DailyGlucoseHeatmap, _ f: ReportFormatter) -> some View {
-        let height = rowHeight(weeks: heatmap.weeks.count)
-        return Grid(horizontalSpacing: 2, verticalSpacing: 2) {
+        let weeks = max(heatmap.weeks.count, 1)
+        let rowHeight = rowHeight(weeks: weeks)
+        func height(row: CGFloat) -> CGFloat { Self.weekdayHeight + CGFloat(weeks) * (row + Self.rowGap) }
+        return GeometryReader { geometry in
+            let available = ((geometry.size.height - Self.weekdayHeight) / CGFloat(weeks)).rounded(.down) - Self.rowGap
+            calendar(heatmap, f, rowHeight: min(rowHeight, max(Self.minimumRowHeight, available)))
+        }
+        .frame(minHeight: height(row: Self.minimumRowHeight), idealHeight: height(row: rowHeight), maxHeight: height(row: rowHeight))
+        .layoutPriority(-1)
+    }
+
+    private func calendar(_ heatmap: DailyGlucoseHeatmap, _ f: ReportFormatter, rowHeight height: CGFloat) -> some View {
+        Grid(horizontalSpacing: 2, verticalSpacing: Self.rowGap) {
             GridRow {
                 Color.clear.frame(width: Self.weekLabelWidth, height: 1)
                 ForEach(heatmap.weekdays, id: \.self) { weekday in
@@ -890,6 +908,7 @@ struct GlucoseHeatmapPage: View {
                         .font(ReportFont.caption2)
                         .foregroundStyle(Color.gray)
                         .frame(maxWidth: .infinity)
+                        .frame(height: Self.weekdayHeight)
                 }
             }
             ForEach(heatmap.weeks) { week in
