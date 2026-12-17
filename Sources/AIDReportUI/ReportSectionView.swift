@@ -184,8 +184,10 @@ struct TimeInRangeBar: View {
     let tir: TimeInRanges
     let thresholds: GlucoseThresholds
     let formatter: ReportFormatter
-    var height: CGFloat = 200
 
+    /// Where the page has the room; on a crowded page the bar and its list draw together a little.
+    private static let height: CGFloat = 200
+    private static let minimumHeight: CGFloat = 150
     /// Shared with the time-of-day bars below it, so every stacked bar on the page is as wide.
     static let barWidth: CGFloat = 44
     /// Between the bar and the list of ranges beside it.
@@ -205,38 +207,41 @@ struct TimeInRangeBar: View {
     }
 
     /// Height of each segment; together with the gaps between them they fill `height`.
-    private var segmentHeights: [CGFloat] {
+    private func segmentHeights(_ height: CGFloat) -> [CGFloat] {
         let usable = height - Self.gap * CGFloat(bands.count - 1)
         return bands.map { max(0, usable * CGFloat($0.share)) }
     }
 
     var body: some View {
-        let heights = segmentHeights
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: Self.listGap) {
-                VStack(spacing: Self.gap) {
-                    ForEach(bands.indices, id: \.self) { index in
-                        Rectangle().fill(bands[index].color).frame(height: heights[index])
-                    }
-                }
-                .frame(width: Self.barWidth, height: height, alignment: .top)
-
-                // The ranges stand in fixed, evenly spaced rows, in the same place on every report,
-                // whatever the shares: the color dot ties each row to its part of the bar.
-                VStack(spacing: 0) {
-                    ForEach(bands.indices, id: \.self) { index in
-                        HStack(spacing: 6) {
-                            Circle().fill(bands[index].color).frame(width: 9, height: 9)
-                            Text(bands[index].label).font(ReportFont.callout).lineLimit(1).minimumScaleFactor(0.8)
-                            Spacer(minLength: 8)
-                            Text(formatter.percent(bands[index].share)).font(ReportFont.callout.weight(.semibold)).monospacedDigit()
+            GeometryReader { geometry in
+                let heights = segmentHeights(geometry.size.height)
+                HStack(alignment: .top, spacing: Self.listGap) {
+                    VStack(spacing: Self.gap) {
+                        ForEach(bands.indices, id: \.self) { index in
+                            Rectangle().fill(bands[index].color).frame(height: heights[index])
                         }
-                        .frame(maxHeight: .infinity)
                     }
+                    .frame(width: Self.barWidth, height: geometry.size.height, alignment: .top)
+
+                    // The ranges stand in evenly spaced rows, in the same order on every report,
+                    // whatever the shares: the color dot ties each row to its part of the bar.
+                    VStack(spacing: 0) {
+                        ForEach(bands.indices, id: \.self) { index in
+                            HStack(spacing: 6) {
+                                Circle().fill(bands[index].color).frame(width: 9, height: 9)
+                                Text(bands[index].label).font(ReportFont.callout).lineLimit(1).minimumScaleFactor(0.8)
+                                Spacer(minLength: 8)
+                                Text(formatter.percent(bands[index].share)).font(ReportFont.callout.weight(.semibold)).monospacedDigit()
+                            }
+                            .frame(maxHeight: .infinity)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: geometry.size.height)
                 }
-                .frame(maxWidth: .infinity)
-                .frame(height: height)
             }
+            .frame(minHeight: Self.minimumHeight, idealHeight: Self.height, maxHeight: Self.height)
             HStack(spacing: 6) {
                 Text(formatter.bandLabels(thresholds).tight).font(ReportFont.callout).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
@@ -474,6 +479,8 @@ struct GlucoseDistributionPage: View {
                          "\(f.glucose(g.minimum)) / \(f.glucose(g.maximum))"),
                     ], columns: 2, compact: true)
                 }
+                // Gives up its spare height first: the bars below need theirs for the labels in them.
+                .layoutPriority(-1)
                 Divider()
                 timeOfDay(f)
             }
@@ -516,43 +523,54 @@ struct GlucoseDistributionPage: View {
                     .font(ReportFont.caption)
                     .foregroundStyle(Color.gray)
                     .fixedSize(horizontal: false, vertical: true)
-                Chart(slices) { slice in
-                    BarMark(x: .value(plotLabel("Time"), slice.time), y: .value(plotLabel("Share (%)"), slice.share), width: .fixed(TimeInRangeBar.barWidth))
-                        .foregroundStyle(by: .value(plotLabel("Range"), slice.band))
-                        .annotation(position: .overlay) {
-                            // Small slices cannot hold a label; the legend and Markdown table carry them.
-                            if slice.share >= 6 {
-                                Text(f.percent(slice.share / 100, decimals: 0))
-                                    .font(ReportFont.caption2.weight(.semibold))
-                                    .monospacedDigit()
-                                    .foregroundStyle(slice.textColor)
-                            }
-                        }
+                GeometryReader { geometry in
+                    timeOfDayChart(slices, bands: bands.map { ($0.label, $0.color) }, periods, f, height: geometry.size.height)
+                        // Narrow, so the four bars stand close together, about half a bar apart.
+                        .frame(width: 300)
                 }
-                .chartForegroundStyleScale(domain: bands.map(\.label), range: bands.map(\.color))
-                // All four parts of the day keep their place, with or without readings.
-                .chartXScale(domain: periods.map(\.period.title))
-                .chartXAxis {
-                    AxisMarks { value in
-                        AxisValueLabel(centered: true) {
-                            if let title = value.as(String.self), let entry = periods.first(where: { $0.period.title == title }) {
-                                VStack(spacing: 1) {
-                                    Text(title)
-                                    Text(entry.period.hoursText).foregroundStyle(Color.gray)
-                                    if let mean = entry.mean {
-                                        Text(f.glucose(mean, withUnit: true)).fontWeight(.semibold).monospacedDigit()
-                                    }
-                                }
+                .chartFrame(240)
+            }
+        }
+    }
+
+    private func timeOfDayChart(_ slices: [Slice], bands: [(label: String, color: Color)], _ periods: [DayPeriodRanges],
+                                _ f: ReportFormatter, height: CGFloat) -> some View {
+        // The bars stand over three lines of axis labels and the legend. A label needs a slice of
+        // about 10 points: 6% at full height, more when the page leaves the chart less.
+        let barHeight = max(height - 66, 1)
+        let smallestLabelledShare = max(6, 1000 / barHeight)
+        return Chart(slices) { slice in
+            BarMark(x: .value(plotLabel("Time"), slice.time), y: .value(plotLabel("Share (%)"), slice.share), width: .fixed(TimeInRangeBar.barWidth))
+                .foregroundStyle(by: .value(plotLabel("Range"), slice.band))
+                .annotation(position: .overlay) {
+                    // Small slices cannot hold a label; the legend and Markdown table carry them.
+                    if slice.share >= smallestLabelledShare {
+                        Text(f.percent(slice.share / 100, decimals: 0))
+                            .font(ReportFont.caption2.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(slice.textColor)
+                    }
+                }
+        }
+        .chartForegroundStyleScale(domain: bands.map(\.label), range: bands.map(\.color))
+        // All four parts of the day keep their place, with or without readings.
+        .chartXScale(domain: periods.map(\.period.title))
+        .chartXAxis {
+            AxisMarks { value in
+                AxisValueLabel(centered: true) {
+                    if let title = value.as(String.self), let entry = periods.first(where: { $0.period.title == title }) {
+                        VStack(spacing: 1) {
+                            Text(title)
+                            Text(entry.period.hoursText).foregroundStyle(Color.gray)
+                            if let mean = entry.mean {
+                                Text(f.glucose(mean, withUnit: true)).fontWeight(.semibold).monospacedDigit()
                             }
                         }
                     }
                 }
-                .chartYScale(domain: 0 ... 100)
-                .chartFrame(240)
-                // Narrow, so the four bars stand close together, about half a bar apart.
-                .frame(width: 300)
             }
         }
+        .chartYScale(domain: 0 ... 100)
     }
 }
 
