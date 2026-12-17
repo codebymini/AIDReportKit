@@ -24,6 +24,7 @@ Dates and times are written as the reader's phone writes them when the app passe
 - **Footer:** "Not a medical device. Discuss therapy changes with your care team." and "Page *n* of *N*".
 - **Partial-day warning:** shown on the pages with per-day values and on Data Quality, when the first or last data point is more than 10 minutes from midnight. Example: "The first day is partial: data starts at …, so that day shows less than a full day."
 - **No sensor data:** glucose pages show "No sensor glucose in this period." instead of charts.
+- **Everything fits:** the header, the notes and the numbers take the height they need, and the chart below them gives up height for it, so its axis and legend stay above the footer on A4 and US Letter. `PageLayoutTests` renders every page with all its notes on both.
 
 ## 1. Overview (default)
 
@@ -75,7 +76,7 @@ Under the three tiles, what delivered basal counts, in fewer words than on the I
   - Very low (<54)
   - Tight range (70–140), listed under the bar.
 - **Next to the bar:** mean, median, standard deviation, coefficient of variation, GMI, lowest / highest.
-- **"By time of day":** the report's range stands at the right of the heading ("Last 14 days (…)"), as in the page header, since the page has two parts. One full-height stacked bar each for night (00–06), morning (06–12), afternoon (12–18) and evening (18–24), all days overlaid, as wide as the bar above. All four keep their place even when one has no readings. Under each part's hours stands its mean glucose (e.g. "142 mg/dL"). Each range's share is printed inside its segment when it is at least 6%; the legend names the ranges. These are the same parts of the day as LoopFollow's statistics.
+- **"By time of day":** the report's range stands at the right of the heading ("Last 14 days (…)"), as in the page header, since the page has two parts. One full-height stacked bar each for night (00–06), morning (06–12), afternoon (12–18) and evening (18–24), all days overlaid, as wide as the bar above. All four keep their place even when one has no readings. Under each part's hours stands its mean glucose (e.g. "142 mg/dL"). Each range's share is printed inside its segment when the segment is tall enough (6%, or more on a page whose notes make the chart lower); the legend names the ranges. These are the same parts of the day as LoopFollow's statistics.
 
 ## 3. Daily Glucose Overlay (default)
 
